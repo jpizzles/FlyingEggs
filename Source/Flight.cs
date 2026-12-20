@@ -122,8 +122,8 @@ namespace FlyingEggs {
      double floor=bottom-unit*4;
      if(demo||!o.Fun)field=null;
      if(field!=null)field.Begin(w,h,time,unit,o);
-     if(o.Night)Sky(g,w,h,time,field);
      if(field!=null)field.Paint(g);
+     if(o.Night)Sky(g,w,h,time,field);
      if(demo){
        Pair(g,w,h,time,sample,unit,o,true,true,sample,lake,bottom);
        if(lake!=null)lake.Paint(g);

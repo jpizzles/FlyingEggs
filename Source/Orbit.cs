@@ -408,7 +408,8 @@ namespace FlyingEggs {
      int id=preview>=0?preview:GuestIndex(pass);
      double t=preview>=0?ms/5200:(ms-Arrival(pass))/23500;
      if(t<0||t>1)return;
-     double scale=preview>=0?Math.Min(h/235,w/420):Math.Min(h/1080,w/1800)*(id==0?.92:id==1?.68:.84);
+     double scale=preview>=0?Math.Min(h/235,w/420):Math.Min(h/1080,w/1800)*(id==0?.92:id==1?1:.84);
+     if(id==1&&preview>=0)scale*=1.32;
      double dir=Rand(id,pass,176)<.5?-1:1;
      double x=preview>=0?w*(.35+.28*t):w*.5+dir*(t-.5)*(w+scale*430);
      double y=preview>=0?h*.5:h*(.22+Rand(9,pass,144)*.43+(t-.5)*.2);
@@ -496,6 +497,7 @@ namespace FlyingEggs {
        Signal(g,-2,-54,M.Brushes.LightSkyBlue,Pulse(sec,3.7,1.7));
        Signal(g,-1,47,M.Brushes.White,Pulse(sec,4.17,2.1));
      }else if(id==1){
+       Reflect(g,t,sec,season==12);
        Signal(g,42,-50,M.Brushes.LightCyan,Math.Pow(.5+.5*Math.Sin(sec*1.67),8));
      }else if(id==3){
        Signal(g,-81,9,M.Brushes.LemonChiffon,bright);Signal(g,-89,12,M.Brushes.Ivory,bright);

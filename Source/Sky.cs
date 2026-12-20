@@ -48,22 +48,41 @@ namespace FlyingEggs {
    static SolidColorBrush Tint(SolidColorBrush brush,double alpha){
      var c=brush.Color;c.A=(byte)(255*Math.Max(0,Math.Min(1,alpha)));return new SolidColorBrush(c);
    }
-   static void Meteor(DrawingContext g,double w,double h,double time,Gravity field){
-     long pass=(long)(time/5300);
-     double t=(time-StarTime(pass))/1050;
-     if(t<0||t>=1)return;
+   static void Meteor(DrawingContext g,double w,double h,double time,Gravity field,bool preview=false){
+     long pass=preview?0:(long)(time/5300);
+     // A late capture can finish after the next shooting-star interval starts.
+     if(!preview&&field!=null&&field.Has(301,pass-1)&&time<StarTime(pass))pass--;
+     double t=(time-(preview?3270:StarTime(pass)))/1050;
+     bool captured=field!=null&&field.Has(301,pass);
+     if(!captured&&(t<0||t>=1))return;
      double dir=Rand(2,pass,94)<.5?-1:1;
      double k=Math.Max(.65,Math.Min(w/900,h/520));
      double distance=Math.Min(.54*w,h*.96);
      double dx=dir*distance,dy=h*(.14+.17*Rand(6,pass,94));
      double x=w*.5+(.5-Rand(4,pass,94))*(w-distance)*.76+(t-.5)*dx;
      double y=h*(.08+Rand(3,pass,94)*.55)+t*dy;
-     bool bent=false;
-     if(field!=null&&field.Bend(g,301,pass,x,y,out bent))return;
+     // The longest gap between scheduled meteors is 8.1 seconds. Select
+     // a path at launch so a meteor already in flight never jumps.
+     double launchAge=field==null?0:field.Age-t*1050;
+     if(preview||field!=null&&launchAge>=580&&launchAge<8680){
+       dx=h*1.15;dy=h*.4;
+       x=field.X+(t-.57)*dx;y=field.Y+(t-.57)*dy-h*.085;
+     }
+     if(!captured&&field!=null)captured=field.Swallow(g,301,pass,x,y);
      double fade=Math.Min(1,Math.Min(t*7,(1-t)*4));
+     Point point;double size;
+     if(captured){
+       field.MeteorPoint(pass,0,dx/1050,dy/1050,out point,out size);
+       if(size<=0)return;
+       x=point.X;y=point.Y;fade=Math.Min(1,Math.Min(t*7,size*4));k*=Math.Sqrt(size);
+     }
      for(int i=0;i<42;i++){
         double f=i/42.0,px=x-f*dx*.29,py=y-f*dy*.29;
-        double s=k*(1.8-f);
+        if(captured){
+         field.MeteorPoint(pass,f*305,dx/1050,dy/1050,out point,out size);
+         px=point.X;py=point.Y;
+       }
+       double s=k*(1.8-f);
         double alpha=fade*(1-f)*(1-f);
         g.DrawRectangle(Tint(Brushes.LightSkyBlue,alpha),null,new Rect(px-s,py-s,2*s,2*s));
         if(i%7==3)g.DrawRectangle(Tint(Brushes.AliceBlue,alpha),null,new Rect(px,py+Math.Sin(i)*k*6,k,k));
@@ -72,7 +91,6 @@ namespace FlyingEggs {
      g.DrawRectangle(Tint(Brushes.LightBlue,fade),null,new Rect(x-1.5*r,y-.55*k,3*r,1.1*k));
      g.DrawRectangle(Tint(Brushes.LightBlue,fade),null,new Rect(x-.55*k,y-1.5*r,1.1*k,3*r));
      g.DrawRectangle(Tint(Brushes.White,fade),null,new Rect(x-2*k,y-2*k,k*4,k*4));
-     if(bent)g.Pop();
    }
    internal static double Pop(double t){
      double u=(t-6200)/1130;

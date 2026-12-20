@@ -16,7 +16,7 @@ using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Flying Eggs")]
 [assembly: AssemblyProduct("Flying Eggs")]
 [assembly: AssemblyDescription("Flying Eggs")]
-[assembly: AssemblyVersion("1.1.2.0")]
+[assembly: AssemblyVersion("1.1.3.0")]
 namespace FlyingEggs {
  internal sealed class Preferences {
    internal Window Box;

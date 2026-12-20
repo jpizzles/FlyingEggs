@@ -12,6 +12,8 @@ namespace FlyingEggs {
        Flight.Sky(g,1440,580,ms);
        if(tick<180){
          for(int i=0;i<10;i++)Flight.Bird(g,Flight.A.Whole,126+i%5*288,157+i/5*280,.92,-1,Flight.Beat(ms,i,i),0,0,i);
+       }else if(tick>=672){
+         Flight.Orbit(g,1440,580,(tick-672)*1000.0/30,1,12);
        }else if(tick>=360){
          int month=tick>=516?10:12;
          double moment=(tick-(month==12?360:516))*1000.0/30;
@@ -46,6 +48,7 @@ namespace FlyingEggs {
    [STAThread] static int Main(string[] args){
      Flight.Seed=175;
      Flight.Write(Frame(244),"holidays.png");
+     Flight.Write(Frame(750),"solar.png");
      Flight.Write(Frame(436),"orbit-december.png");
      Flight.Write(Frame(564),"orbit-october.png");
      if(args.Length==0)return 0;
@@ -54,7 +57,7 @@ namespace FlyingEggs {
      using(var f=Process.Start(p)){
        byte[] pixels=new byte[1440*580*4];
        using(var output=f.StandardInput.BaseStream){
-         for(int i=0;i<672;i++){
+         for(int i=0;i<828;i++){
            Frame(i).CopyPixels(pixels,1440*4,0);output.Write(pixels,0,pixels.Length);
          }
        }

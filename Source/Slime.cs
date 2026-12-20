@@ -29,7 +29,9 @@ namespace FlyingEggs {
    });
    // A segmented tide crawler. Two alternating tripods of legs share
    // the load. The antennae and the tail follow the body's movement.
-   internal static readonly Lazy<BitmapSource[]> Brood=new Lazy<BitmapSource[]>(delegate{
+   internal static readonly Lazy<BitmapSource[]> Brood=new Lazy<BitmapSource[]>(()=>Crawler(false));
+   internal static readonly Lazy<BitmapSource[]> Snack=new Lazy<BitmapSource[]>(()=>Crawler(true));
+   static BitmapSource[] Crawler(bool held){
      var cycle=new BitmapSource[16];
      for(int frame=0;frame<16;frame++){
        double t=frame*Math.PI/8;
@@ -37,7 +39,9 @@ namespace FlyingEggs {
          for(int side=0;side<2;side++){
            if(side==1){
              for(int i=28;i>=0;i--){
-               int x=91+3*i,y=50+(int)(Math.Sin(i*.20-t)*i*.63)-i/2,r=13-i*2/5;
+               int x=91+3*i,r=13-i*2/5;
+               // A tail held in the mouth flexes along the bite axis.
+               int y=50+(int)(Math.Sin(i*.20-t)*(held?1.6:i*.63))-(held?0:i/2);
                Orb(g,0x1d142e,x-r,y-r,r*2,r*2);Orb(g,0x594378,x-r,y-r+1,r*2-2,r);
                Orb(g,0xb9df5f,x-1,y-r+1,3,2);
              }
@@ -81,7 +85,7 @@ namespace FlyingEggs {
        });
      }
      return cycle;
-   });
+   }
  }
  internal sealed partial class Flight {
    Reservoir samplePool;

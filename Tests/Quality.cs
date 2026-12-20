@@ -122,12 +122,12 @@ namespace FlyingEggs {
       var plain=VisitFrame(id,0,1470);
       Check(Equal(plain,VisitFrame(id,6,1470)),"ordinary orbit");
       foreach(int month in new[]{10,12}){
-        Check(Equal(plain,VisitFrame(id,month,1470))==(id!=0&&id!=2&&id!=5),"seasonal visitors");
+        Check(Equal(plain,VisitFrame(id,month,1470))==(id!=0&&id!=2&&id!=5&&!(id==1&&month==12)),"seasonal visitors");
       }
     }
     for(int slot=0;slot<8;slot++){
       int id=Flight.GuestIndex(slot);
-      if(id!=0&&id!=2&&id!=5)continue;
+      if(id!=0&&id!=1&&id!=2&&id!=5)continue;
       var opt=new Options{Holidays=false};
       double ms=Flight.Arrival(slot)+10800;
       Check(Equal(DateShot(ms,opt,10),DateShot(ms,opt,12)),"flight holiday opt-out");
@@ -136,25 +136,94 @@ namespace FlyingEggs {
     }
     Console.WriteLine("Both directions, 320 poses, 64 wind frames and seasonal visitors passed.");
   }
+  static BitmapSource Reflection(int month,double fraction){
+    var v=new DrawingVisual();
+    using(var g=v.RenderOpen()){
+      g.PushTransform(new TranslateTransform(192,192));g.PushTransform(new ScaleTransform(3,3));
+      Flight.Reflect(g,fraction,fraction*5.2,month==12);
+      g.Pop();g.Pop();
+    }
+    var b=new RenderTargetBitmap(384,384,96,96,PixelFormats.Pbgra32);b.Render(v);return b;
+  }
+  static void CloseUps(){
+    var baseGlass=Reflection(6,.5);
+    Check(Opaque(Reflection(6,.22))>Opaque(baseGlass)+1000,"moving sunlight");
+    Check(Equal(baseGlass,Reflection(10,.5)),"ordinary panel outside December");
+    Check(!Equal(baseGlass,Reflection(12,.5)),"December reflection");
+    for(int j=0;j<=20;j++){
+      var b=Pix(Reflection(12,j*.05));
+      for(int i=0;i<b.Length;i++){
+        if(b[i]!=0&&(i%384<66||i%384>=321||i/384<39||i/384>=249))throw new Exception("reflection left the panel");
+      }
+    }
+    var face=Pix(Flight.A.Head);
+    Check(Array.IndexOf(face,unchecked((int)0xff3e2e2c))<0,"old frown removed");
+    for(int gap=1;gap<20;gap++){
+      Check(!Equal(Flight.A.Jaws[gap],Flight.A.Jaws[gap-1]),"jaw movement");
+      Check(Flight.A.BiteMasks[gap].FillContains(new Point(0,gap*.5)),"bite is inside mouth");
+      Check(!Flight.A.BiteMasks[gap].FillContains(new Point(0,-1)),"food avoids nose");
+    }
+    foreach(double duration in new[]{5.2,23.5}){
+      double start=duration*.09;
+      for(int i=0;i<Math.Floor(duration*.79*2.15);i++){
+        var opening=new Flight.Bite(start+(i+.41)/2.15,duration);
+        var closing=new Flight.Bite(start+(i+.76)/2.15,duration);
+        Check(opening.gap>closing.gap&&opening.eaten<closing.eaten,"food advances as jaw closes");
+      }
+      Check(new Flight.Bite(duration,duration).gap==0,"mouth relaxes");
+    }
+    Console.WriteLine("Jaw, lip alignment, closing bites and December reflection bounds passed.");
+  }
   static void EventChecks(){
+    CloseUps();
     var field=new Flight.Gravity();var opt=new Options();
     for(int tick=0;tick<=348;tick++){
       var layer=new DrawingVisual();
       using(var g=layer.RenderOpen())Flight.HoleExample(g,860,432,tick*1000.0/30,field,opt);
     }
     Check(field.Eggs==2&&field.Has(400,0)&&!field.Has(1,0)&&!field.Has(4,0),"local pull only");
-    int hits=0,total=0;
+    Check(field.Has(301,0),"shooting star preview");
+    var dry=new Flight.Gravity();
+    for(int i=0;i<120;i++){
+      var stage=new DrawingVisual();
+      using(var g=stage.RenderOpen())Flight.HoleExample(g,860,432,3000+i*20,dry,new Options{Stars=false});
+    }
+    Check(!dry.Has(301,0),"no meteors when disabled");
+    var test=new Flight.Gravity();
+    test.Begin(1280,720,2300,1,opt,true);
+    double px=test.X+test.R*.74,py=test.Y,sz=2;
+    test.Star(ref px,ref py,ref sz);
+    Check(py!=test.Y&&Math.Sqrt(Math.Pow(px-test.X,2)+Math.Pow(py-test.Y,2))<test.R*.74,"nearby stars curve inward");
+    px=test.X+test.R*1.15;py=test.Y;sz=2;
+    test.Star(ref px,ref py,ref sz);
+    Check(px==test.X+test.R*1.15&&py==test.Y&&sz==2,"distant stars stay put");
+    Check(test.Swallow(null,301,1,test.X+test.R*.99,test.Y),"capture meteor");
+    double prior=test.R;
+    for(int i=1;i<=20;i++){
+      test.Begin(1280,720,2300+i*77,1,opt,true);
+      Point p;double size;
+      Check(test.MeteorPoint(1,0,0,0,out p,out size),"tracked meteor");
+      double r=(p-new Point(test.X,test.Y)).Length;
+      Check(r<prior,"descending orbit");prior=r;
+    }
+    Check(prior<.001,"meteor reached center");
+    int hits=0,total=0,meteors=0;
     for(int slot=0;slot<18;slot++){
       var well=new Flight.Gravity();
       opt.Direction=slot%3;
       double start=Flight.Gravity.Start(slot);
+      bool streak=false;
       for(int tick=0;tick<110;tick++){
         var layer=new DrawingVisual();
         using(var g=layer.RenderOpen())Flight.Scene(g,1280,540,start+tick*100,opt,false,0,null,0,10,well);
+        if(well.Has(301,(long)((start+tick*100)/5300)))streak=true;
       }
+      if(streak)meteors++;
       if(well.Eggs>0)hits++;
       total+=well.Eggs;
     }
+    Console.WriteLine("Shooting stars captured in "+meteors+"/18 events.");
+    Check(meteors==18,"meteor encounters");
     Console.WriteLine("Black hole passes with egg captures "+hits+"/18, eggs "+total);
     Check(hits==18&&total<18*9,"gravity events");
     var pool=new Reservoir();long pass=0;
