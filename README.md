@@ -2,21 +2,32 @@
 
 A pixel-art screen saver for Windows 11 x64. Winged eggs sail through the dark, a toaster occasionally pops breakfast into the air, and a collision can leave a little golden tide across the bottom of your monitor.
 
-**[Download Flying Eggs for Windows](https://github.com/jpizzles/FlyingEggs/releases/latest/download/FlyingEggs-Windows-x64.zip)** · [See the toast splash and sink](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Tide.mp4) · [Watch the latest highlights](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Highlights.mp4) · [Watch the flight](https://github.com/jpizzles/FlyingEggs/releases/latest/download/FlyingEggs.mp4) · [Watch all 11 crashes](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Crashes.mp4) · [Wings and holidays](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Wings.mp4) · [Meet the visitors](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Visitors.mp4) · [See the slime, Frankie and warp jump](https://github.com/jpizzles/FlyingEggs/releases/latest/download/October.mp4)
+**[Download the Windows installer (.msi)](https://github.com/jpizzles/FlyingEggs/releases/download/v1.1.4/FlyingEggs-1.1.4-x64.msi)** · [Portable ZIP](https://github.com/jpizzles/FlyingEggs/releases/latest/download/FlyingEggs-Windows-x64.zip) · [See the toast splash and sink](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Tide.mp4) · [Watch the latest highlights](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Highlights.mp4) · [Watch the flight](https://github.com/jpizzles/FlyingEggs/releases/latest/download/FlyingEggs.mp4) · [Watch all 11 crashes](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Crashes.mp4) · [Wings and holidays](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Wings.mp4) · [Meet the visitors](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Visitors.mp4) · [See the slime, Frankie and warp jump](https://github.com/jpizzles/FlyingEggs/releases/latest/download/October.mp4)
 
 ![Winged eggs and toast in flight](Media/flight.png)
 
-## Try it first
+## Install on Windows 11
 
-1. Download the **Windows ZIP** above and extract the entire folder.
+1. Open **FlyingEggs-1.1.4-x64.msi** and select **Install**. It sets Flying Eggs as the screen saver for your Windows account. No extraction or command scripts are needed.
+2. Open **Flying Eggs Settings** from Start. Choose **Full screen** to try it, then press Escape to return. Choose **Save** to keep your changes.
+
+The installer is unsigned. It keeps your existing preferences, wait time and sign-in settings. It installs separately from the older ZIP version. If you already use the ZIP version, you can keep it as your previous screen saver.
+
+To repair, reopen the MSI and choose **Repair**. To remove, choose **Flying Eggs** in **Settings → Apps → Installed apps**. If Flying Eggs is still selected, removal restores your previous screen saver. A newer choice is left alone. If removal gets interrupted, run the MSI to install again before retrying removal.
+
+![Flying Eggs Windows installer](Media/installer.png)
+
+## Preview from the ZIP
+
+1. Download the **Portable ZIP** above and extract the entire folder.
 2. Open **Settings.cmd**. Drag the size sliders to see the egg or toaster up close. Choose **Defaults** to try the new starting values. **Preview October slime** shows the bubbling pool and its visitor any time of year.
 3. Choose **Full screen** to try it on all connected displays. Move the mouse or press Escape to return. Select **Save** to keep your settings.
 
-## Make it your screen saver
+## Using the optional ZIP installer
 
 Open **Install.cmd** and confirm. Installation applies only to your Windows account. Your existing screen saver selection is saved, and the Windows wait time and sign-in settings stay as you set them. The program is unsigned. It runs locally using the Windows .NET Framework.
 
-Keep the extracted folder. **Preview.cmd** shows your saved configuration full screen. **Uninstall.cmd** removes the installed copy and restores the previous screen saver if Flying Eggs is still selected. It keeps your animation preferences. To upgrade, uninstall with the previous package first.
+Keep the extracted folder. **Preview.cmd** shows your saved configuration full screen. **Uninstall.cmd** removes the installed copy and restores the previous screen saver if Flying Eggs is still selected. It keeps your animation preferences. To upgrade between ZIP versions, uninstall with the previous ZIP first. Use Installed apps to remove an MSI installation.
 
 ## Make it yours
 
@@ -58,6 +69,8 @@ Keep the extracted folder. **Preview.cmd** shows your saved configuration full s
 ## Build from source
 
 In PowerShell, from the project root, run `& .\Source\Build.ps1`. The script builds the icon and **Flying Eggs.scr** with the 64-bit .NET Framework compiler included in Windows 11. No package downloads are needed. Use **Settings.cmd** from the project root to preview the result.
+
+To build the Windows Installer package after building the screen saver, run `& .\Installer\Build.ps1`. This downloads the pinned WiX 3.14.1 build tools into QA and checks the archive hash, or accepts a local tool directory via `-WixBin`. The standalone installer is written to `QA\msi`.
 
 The screen saver accepts `/s` for full screen, `/c` for settings and `/p HWND` for an embedded preview. Preferences, the saved selection and the installed copy live in `%LOCALAPPDATA%\Flying Eggs`.
 
