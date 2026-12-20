@@ -33,9 +33,10 @@ namespace FlyingEggs {
        using(var output=f.StandardInput.BaseStream){
          for(int j=0;j<11;j++){
            o.Direction=j%3;
+           var shore=new Reservoir();shore.Begin(960,432,0,true);shore.Prime(.26+.045*j);
            for(int tick=0;tick<120;tick++){
              var v=new DrawingVisual();RenderOptions.SetBitmapScalingMode(v,BitmapScalingMode.NearestNeighbor);
-             using(var g=v.RenderOpen())Flight.Scene(g,960,432,6440+tick*1000.0/30,o,true,j);
+             using(var g=v.RenderOpen())Flight.Scene(g,960,432,6440+tick*1000.0/30,o,true,j,shore,tick*1000.0/30,6);
              var b=new RenderTargetBitmap(960,432,96,96,PixelFormats.Pbgra32);
              b.Render(v);b.CopyPixels(pixels,960*4,0);output.Write(pixels,0,pixels.Length);
            }

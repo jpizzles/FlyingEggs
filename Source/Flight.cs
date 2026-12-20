@@ -10,7 +10,8 @@ using System.Globalization;
 namespace FlyingEggs {
  internal class Options {
    internal int Direction;
-   internal int Chance=30;
+   internal int Chance=25, Speed=100;
+   internal double Rate {get{return Speed/115.0*(Calm?.35:1);}}
    internal bool Cracked=true, Calm, Angles=true, Stars=true, Toasters=true;
    internal int EggSize=100, ToasterSize=100, Count=20, Style=2, ToastMode=2;
    internal bool Collisions=true,Collect=true,Night=true,Fun=true,Holidays=true,Sizzle;
@@ -25,16 +26,17 @@ namespace FlyingEggs {
        if(File.Exists(FileName)){
          var p=File.ReadAllLines(FileName);
          int n;
-         if((p.Length==7||p.Length==9||p.Length==14||p.Length==15||p.Length==17||p.Length==18||p.Length==19) && int.TryParse(p[3],out n) && n>=0 && n<3){
+         if((p.Length==7||p.Length==9||p.Length==14||p.Length==15||p.Length==17||p.Length==18||p.Length==19||p.Length==20) && int.TryParse(p[3],out n) && n>=0 && n<3){
            if(p.Length>=9){o.Stars=p[7]!="0";o.Toasters=p[8]!="0";}
            o.Direction=p[0]=="2"?2:p[0]=="1"?1:0;o.ToastMode=p[1]=="0"?0:2;o.Cracked=p[2]!="0";o.EggSize=o.ToasterSize=n==0?78:n==2?121:100;
            if(p.Length>=14){
-             if(p.Length==19)o.Sizzle=p[18]=="1";
+             if(p.Length==20)o.Speed=Number(p[19],50,200,100);
+             if(p.Length>=19)o.Sizzle=p[18]=="1";
              if(p.Length>=18)o.Holidays=p[17]!="0";
              if(p.Length>=17){o.Night=p[15]!="0";o.Fun=p[16]!="0";}
              o.Collect=p.Length==14||p[14]!="0";
              o.EggSize=Number(p[9],50,160,100);o.ToasterSize=Number(p[10],50,160,100);
-             o.Count=Number(p[11],5,250,20);o.Style=Number(p[12],0,2,2);
+             o.Count=Math.Min(150,Number(p[11],5,250,20));o.Style=Number(p[12],0,3,2);
              o.ToastMode=Number(p[1],0,2,2);o.Collisions=p[13]!="0";
            }o.Calm=p[4]=="1";o.Angles=p[5]!="0";
            if(int.TryParse(p[6],out n) && n>=0 && n<=100)o.Chance=n;
@@ -47,7 +49,7 @@ namespace FlyingEggs {
      Directory.CreateDirectory(Path.GetDirectoryName(FileName));
      string temp=FileName+"."+Guid.NewGuid().ToString("N");
      try{
-       File.WriteAllLines(temp,new string[]{Direction.ToString(),ToastMode.ToString(),Cracked?"1":"0","1",Calm?"1":"0",Angles?"1":"0",Chance.ToString(),Stars?"1":"0",Toasters?"1":"0",EggSize.ToString(),ToasterSize.ToString(),Count.ToString(),Style.ToString(),Collisions?"1":"0",Collect?"1":"0",Night?"1":"0",Fun?"1":"0",Holidays?"1":"0",Sizzle?"1":"0"});
+       File.WriteAllLines(temp,new string[]{Direction.ToString(),ToastMode.ToString(),Cracked?"1":"0","1",Calm?"1":"0",Angles?"1":"0",Chance.ToString(),Stars?"1":"0",Toasters?"1":"0",EggSize.ToString(),ToasterSize.ToString(),Count.ToString(),Style.ToString(),Collisions?"1":"0",Collect?"1":"0",Night?"1":"0",Fun?"1":"0",Holidays?"1":"0",Sizzle?"1":"0",Speed.ToString()});
        if(File.Exists(FileName))File.Replace(temp,FileName,null);else File.Move(temp,FileName);
      }finally{if(File.Exists(temp))File.Delete(temp);}
    }
@@ -57,14 +59,11 @@ namespace FlyingEggs {
    internal Options Opt;
    internal double Time=double.NaN;
    internal double Offset;
-   internal double DemoUntil,FocusUntil;
-   internal int Example=-1,Guest=-1;
-   internal void Visit(){DemoUntil=0;FocusItem=2;Guest=(Guest+1)%Visitors.Length;FocusUntil=Watch.Elapsed.TotalMilliseconds+5200;InvalidateVisual();}
+   internal double FocusUntil;
    readonly Reservoir pool=new Reservoir();
    double born;
    internal int FocusItem;
-   internal void Inspect(int item){FocusItem=item;FocusUntil=Watch.Elapsed.TotalMilliseconds+2600;DemoUntil=0;InvalidateVisual();}
-   internal void Demo(){FocusUntil=0;Example=(Example+1)%Titles.Length;DemoUntil=Watch.Elapsed.TotalMilliseconds+5600;InvalidateVisual();}
+   internal void Inspect(int item){FocusItem=item;FocusUntil=ms+2600*Opt.Rate;InvalidateVisual();}
    internal static readonly Stopwatch Watch=Stopwatch.StartNew();
    DispatcherTimer tick;
    double previous,ms;
@@ -117,7 +116,7 @@ namespace FlyingEggs {
      double unit=baseSize*o.EggSize/100;
      double off=unit*42;
      int season=o.Holidays?(month==0?DateTime.Now.Month:month):0;
-     if(lake!=null)lake.Begin(w,h,elapsed,o.Collect,season==10,o.Fun);
+     if(lake!=null)lake.Begin(w,h,elapsed,o.Collect,season==10,o.Fun,o.Rate);
      double bottom=h-(lake==null?0:lake.Level);
      double floor=bottom-unit*4;
      if(demo||!o.Fun)field=null;
@@ -129,11 +128,12 @@ namespace FlyingEggs {
        if(lake!=null)lake.Paint(g);
        return;
      }
+     Distance(g,w,h,time,unit,o,season,field,true);
      if(season==10)WitchPass(g,w,h,time,field);
      if(o.Fun)Orbit(g,w,h,time,-1,season,field,lake,bottom);
      if(o.Stars)Meteor(g,w,h,time,field);
      Distance(g,w,h,time,unit,o,season,field);
-     Visitor(g,w,h,time,baseSize*o.ToasterSize/100,o,field);
+     Visitor(g,w,h,time,baseSize*o.ToasterSize/100,o,field,lake);
      long pass=(long)(time/16000);
      bool collide=o.Collisions&&Encounter(pass,o.Chance);
      for(int i=0;i<8;i++){
@@ -181,6 +181,7 @@ namespace FlyingEggs {
          double a=h*.87, vy=k*19+h*(Alt(i,c,1,o.Angles)-Alt(i,c,0,o.Angles))*1000/crossing;
          double hit=(-vy+Math.Sqrt(vy*vy+4*a*Math.Max(0,floor-startY)))/(2*a);
          double vx=dir*(w+2*off)*1000/crossing;
+         if(lake!=null)hit=lake.Impact(i,c,t,hit,startX,startY,vx,vy,a,4*k,1);
          double xx=startX+vx*Math.Min(t,hit);
          if(t<hit){
             double yy=startY+vy*t+a*t*t;
@@ -207,22 +208,19 @@ namespace FlyingEggs {
    }
    protected override void OnRender(DrawingContext g){
      double now=Watch.Elapsed.TotalMilliseconds;
-     ms+=Math.Max(0,now-previous)*(Opt.Calm?.46:1);
+     ms+=Math.Max(0,now-previous)*Opt.Rate;
      previous=now;
-     if(now<FocusUntil){
+     if(ms<FocusUntil){
        double w=ActualWidth,h=ActualHeight;
        g.DrawRectangle(Brushes.Black,null,new Rect(0,0,w,h));
-       if(FocusItem==4){SlimeExample(g,w,h,6500-(FocusUntil-now));return;}
-       if(FocusItem==3){HoleExample(g,w,h,11600-(FocusUntil-now),exampleHole,Opt);return;}
+       if(FocusItem==4){SlimeExample(g,w,h,6500-(FocusUntil-ms));return;}
        if(Opt.Night)Sky(g,w,h,ms);
-       if(FocusItem==2){Orbit(g,w,h,5200-(FocusUntil-now),Guest,Opt.Holidays?DateTime.Now.Month:0);return;}
        bool machine=FocusItem==1;
        double scale=Math.Min(h/440,w/560)*(machine?Opt.ToasterSize:Opt.EggSize)/100;
        Bird(g,machine?Model(Opt,0):A.Cracks[(int)(ms/850)%12],w*.5,h*.5,scale,Opt.Direction==1?1:-1,Beat(ms,0,(int)(ms/850)%10),0,0,(int)(ms/850)%10);
        return;
      }
-     bool demo=now<DemoUntil;
-     Scene(g,ActualWidth,ActualHeight,demo?11750-(DemoUntil-now):double.IsNaN(Time)?ms+Offset:Time,Opt,demo,Example,demo?null:pool,now-born,0,gravity);
+     Scene(g,ActualWidth,ActualHeight,double.IsNaN(Time)?ms+Offset:Time,Opt,false,0,pool,now-born,0,gravity);
    }
    internal static BitmapSource Shot(int w,int h,double time,Options o){
      var v=new DrawingVisual();RenderOptions.SetBitmapScalingMode(v,BitmapScalingMode.NearestNeighbor);

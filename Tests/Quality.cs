@@ -58,7 +58,7 @@ namespace FlyingEggs {
     Console.WriteLine("Ten minutes of slime, "+pops+" sizzles, "+visits+" crawler visits, 5% cap and reset passed.");
     double stamp=1000*(Reservoir.Emerge(2)+1.44);
     for(int mode=0;mode<5;mode++){
-      var lake=new Reservoir();lake.Begin(800,450,0,true);lake.Land(320,0,1);
+      var lake=new Reservoir();lake.Begin(800,450,0,true);lake.Prime(.65);
       lake.Begin(800,450,stamp-1200,true);lake.Land(400,0,1);
       var o=new Options{Fun=mode!=1,Holidays=mode!=2,Collect=mode!=3};
       var v=new DrawingVisual();
@@ -238,9 +238,72 @@ namespace FlyingEggs {
     Check(pool.Level>0,"beam spills into reservoir");
     Console.WriteLine("Live Death Star firing sequence and yolk collection passed.");
   }
+  static void TideChecks(){
+    var o=new Options();
+    var scene=new DrawingVisual();
+    var lake=new Reservoir();
+    lake.Begin(1280,720,0,true);
+    for(int tick=0;tick<100;tick++){
+      lake.Begin(1280,720,tick*16,true);
+      lake.Impact(1,0,tick*.016,.8,640,320,0,0,625,0,1);
+      Check(lake.Volume==(tick<50?0:1),"one deposit per hit");
+      if(tick==53)Check(lake.Surface(640)<lake.Surface(300),"impact starts locally");
+    }
+    lake.Begin(1280,720,300000,true);
+    Check(lake.Volume==1&&lake.Surface(100)<720,"spreads without creation");
+    int pops=0;var times=new System.Collections.Generic.HashSet<double>();
+    for(int pass=0;pass<100;pass++){
+      double launch=Flight.Launch(pass);
+      if(double.IsInfinity(launch))continue;
+      pops++;times.Add(launch);
+    }
+    Check(pops>45&&pops<92&&times.Count==pops,"random launch and quiet passes");
+    for(int shade=1;shade<=2;shade++)for(int color=0;color<2;color++)
+      Check(!Equal(Flight.A.Toast[shade],Flight.A.Soaked[color,shade]),"saturation");
+    var v=new Reservoir();v.Begin(1280,720,0,true);v.Prime(.62);
+    double before=v.Volume;
+    v.Impact(200,2,1,.8,640,320,0,0,625,0,0);
+    v.Begin(1280,720,28,true);
+    Check(v.Volume==before&&v.Surface(640)>v.Surface(680),"bread displaces existing yolk");
+    int visible=0;
+    for(int i=0;i<8;i++){
+      double t=Flight.StarTime(i)+522;
+      o.Stars=false;var sky=Flight.Shot(720,360,t,o);
+      o.Stars=true;if(!Equal(sky,Flight.Shot(720,360,t,o)))visible++;
+    }
+    Check(visible==7,"one quiet interval per eight meteor slots");
+    var field=new Flight.Gravity();
+    var natural=new Reservoir();
+    for(int tick=0;tick<=5900;tick++){
+      using(var g=scene.RenderOpen())Flight.Scene(g,1280,540,tick*100*o.Rate,o,false,0,natural,tick*100,6,field);
+      if(tick%1000==0||tick==5900)Console.WriteLine("Default pool at "+tick/10+"s = "+natural.Level.ToString("F2")+" of 27 px");
+      Check(natural.Peak<=27.001,"pool bounds");
+    }
+    Check(natural.Level>23&&natural.Level<=27,"default ten-minute fill");
+    for(int month=6;month<=10;month+=4){
+      o.Style=month==10?3:2;o.Direction=month==10?1:0;
+      var pool=new Reservoir();pool.Begin(960,540,0,true);pool.Prime(.68);
+      var plain=new Reservoir();plain.Begin(960,540,0,true);plain.Prime(.68);
+      double maxRipple=0,launch=Flight.Launch(2);
+      for(int tick=0;tick<=240;tick++){
+        double dt=tick*1000.0/60;
+        pool.Begin(960,540,dt,true,month==10,false);plain.Begin(960,540,dt,true,month==10,false);
+        using(var g=scene.RenderOpen())Flight.Visitor(g,960,540,86000+launch+dt,4,o,null,pool);
+        for(int x=0;x<960;x+=10)maxRipple=Math.Max(maxRipple,Math.Abs(pool.Surface(x)-plain.Surface(x)));
+      }
+      Check(pool.Volume==plain.Volume&&maxRipple>1,"slice launches, splashes and displaces liquid");
+      // Compare the bottom strip with an empty layer. Feather bitmaps
+      // include transparent padding beyond the visible wing.
+      var end=new RenderTargetBitmap(960,540,96,96,PixelFormats.Pbgra32);end.Render(scene);
+      var strip=new int[960*32];end.CopyPixels(new Int32Rect(0,508,960,32),strip,960*4,0);
+      Check(Array.TrueForAll(strip,pixel=>pixel==0),"slice fully submerged");
+    }
+    Console.WriteLine(pops+" launches per 100 toaster passes. Local ripples, volume, distant stars and soaked bread passed.");
+  }
   [STAThread] static int Main(){
     try{
       Flight.Seed=4835;
+      TideChecks();
       Options.FileName=Path.GetFullPath("test-options.txt");
       var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
       var p=new Preferences(new Options());
@@ -253,36 +316,46 @@ namespace FlyingEggs {
       Console.WriteLine("Dialog overflow "+scroll.ScrollableHeight);
       Check(scroll.ScrollableHeight<=1||p.Box.MaxHeight<926,"dialog needs scrolling");
       Check(!p.Values.Sizzle,"silent default");
+      Check(p.Item<Slider>("Count").Maximum==150,"flock cap");
+      p.Item<Slider>("Count").Value=250;
+      Check(p.Values.Count==150,"UI clamps flock");
+      foreach(int speed in new[]{50,100,115,200}){
+        p.Item<Slider>("Speed").Value=speed;
+        Check(p.Values.Rate==speed/115.0&&p.Item<TextBlock>("SpeedValue").Text==speed+"%","speed gauge");
+      }
       Click(p.Item<Button>("Pool"));Check(p.Preview.FocusItem==4,"slime preview");
       p.Item<CheckBox>("Sizzle").IsChecked=true;
       p.Item<RadioButton>("Dir2").IsChecked=true;p.Item<Slider>("EggSize").Value=137;p.Item<Slider>("ToasterSize").Value=74;p.Item<Slider>("Count").Value=46;
+      p.Item<RadioButton>("Style3").IsChecked=true;p.Read();
+      Check(p.Values.Style==3&&Flight.Model(p.Values,0)==Flight.A.Four,"4-slot only");
       p.Item<RadioButton>("Toast0").IsChecked=true;p.Item<RadioButton>("Style1").IsChecked=true;
       p.Item<CheckBox>("Stars").IsChecked=false;p.Item<CheckBox>("Toasters").IsChecked=false;
       p.Item<CheckBox>("Collisions").IsChecked=false;p.Item<CheckBox>("Angles").IsChecked=false;
       p.Item<CheckBox>("Calm").IsChecked=true;p.Item<CheckBox>("Cracked").IsChecked=false;
-      for(int j=0;j<Flight.Visitors.Length;j++){Click(p.Item<Button>("Visit"));Check(p.Preview.Guest==j&&p.Preview.FocusItem==2,"visitor preview");}
-      Click(p.Item<Button>("Hole"));Check(p.Preview.FocusItem==3,"black hole preview");
+      foreach(string id in new[]{"Visit","Demo","Hole"})Check(p.Box.FindName(id)==null,"removed "+id);
+      p.Item<Slider>("Speed").Value=115;
+      Check(Math.Abs(p.Values.Rate-.35)<1e-7,"true slow motion");
       p.Item<CheckBox>("Holidays").IsChecked=false;p.Item<CheckBox>("Fun").IsChecked=false;p.Item<CheckBox>("Night").IsChecked=false;
       p.Item<CheckBox>("Collect").IsChecked=false;
       p.Item<Slider>("Chance").Value=77;
-      Click(p.Item<Button>("Demo"));
-      Check(p.Preview.DemoUntil>Flight.Watch.Elapsed.TotalMilliseconds,"Demo");
       SaveWindow(p.Box,"settings2.png");
-      for(int j=1;j<=11;j++){Click(p.Item<Button>("Demo"));Check(p.Preview.Example==j%11,"preview order");}
       Click(p.Item<Button>("Save"));
       Options saved=Options.Read();
       Check(saved.Sizzle&&!p.Item<CheckBox>("Sizzle").IsEnabled,"sizzle preference and gate");
       string[] stored=File.ReadAllLines(Options.FileName);
       File.WriteAllLines(Options.FileName,new ArraySegment<string>(stored,0,18));
       Check(!Options.Read().Holidays&&!Options.Read().Sizzle,"legacy holiday preferences");
+      stored[11]="250";
+      File.WriteAllLines(Options.FileName,new ArraySegment<string>(stored,0,19));
+      Check(Options.Read().Count==150&&Options.Read().Sizzle&&Options.Read().Speed==100,"cap old flock and retain choices");
       saved.Save();
-      Check(!saved.Holidays&&!saved.Fun&&!saved.Night&&!saved.Collect&&saved.Direction==2 && saved.EggSize==137&&saved.ToasterSize==74&&saved.Count==46&&!saved.Stars&&!saved.Toasters&&!saved.Collisions&&saved.Style==1 && !saved.Cracked && !saved.Angles && saved.ToastMode==0 && saved.Calm && saved.Chance==77,"save and reopen");
+      Check(!saved.Holidays&&!saved.Fun&&!saved.Night&&!saved.Collect&&saved.Direction==2 && saved.EggSize==137&&saved.ToasterSize==74&&saved.Count==46&&!saved.Stars&&!saved.Toasters&&!saved.Collisions&&saved.Style==1 && !saved.Cracked && !saved.Angles && saved.ToastMode==0 && saved.Calm && saved.Chance==77&&saved.Speed==115,"save and reopen");
       var q=new Preferences(saved);
       q.Box.WindowStartupLocation=WindowStartupLocation.Manual;q.Box.Left=-24000;q.Box.Top=-24000;q.Box.ShowInTaskbar=false;q.Box.ShowActivated=false;q.Box.Show();Pump();
       Click(q.Item<Button>("Reset"));
-      Check(!q.Values.Sizzle&&q.Values.Holidays&&q.Values.Night&&q.Values.Fun&&q.Values.Collect&&q.Values.Angles&&q.Values.Chance==30&&q.Values.ToastMode==2&&q.Values.Collisions&&q.Values.Toasters&&q.Values.Stars&&q.Values.Cracked&&!q.Values.Calm&&q.Values.Direction==0&&q.Values.EggSize==100&&q.Values.ToasterSize==100,"reset");
+      Check(!q.Values.Sizzle&&q.Values.Holidays&&q.Values.Night&&q.Values.Fun&&q.Values.Collect&&q.Values.Angles&&q.Values.Chance==25&&q.Values.Speed==100&&q.Values.Count==20&&q.Values.ToastMode==2&&q.Values.Collisions&&q.Values.Toasters&&q.Values.Stars&&q.Values.Cracked&&!q.Values.Calm&&q.Values.Direction==0&&q.Values.EggSize==100&&q.Values.ToasterSize==100,"reset");
       q.Box.Close();Check(Options.Read().Chance==77,"cancel");
-      for(int i=0;i<3;i++)for(int j=0;j<3;j++)for(int mask=0;mask<16;mask++){
+      for(int i=0;i<3;i++)for(int j=0;j<4;j++)for(int mask=0;mask<16;mask++){
         var v=new Options{Direction=i,Style=j,ToastMode=(mask%3),Calm=(mask&1)>0,Angles=(mask&2)>0,Toasters=(mask&4)>0,Cracked=(mask&8)>0,Chance=(i*23+j*11+mask)%101};
         v.Save();var a=Options.Read();
         Check(v.Direction==a.Direction && v.Style==a.Style&&v.ToastMode==a.ToastMode && v.Angles==a.Angles && v.Toasters==a.Toasters && v.Cracked==a.Cracked && v.Calm==a.Calm && v.Chance==a.Chance,"settings roundtrip");
@@ -317,7 +390,7 @@ namespace FlyingEggs {
         for(int pass=0;pass<1000;pass++)if(Flight.Encounter(pass,pct)){hits++;gap=Math.Max(pass-last,gap);last=pass;}
         Check(hits==pct*10,"slider rate");
         Check(pct==0||gap<=Math.Ceiling(100.0/pct)+2,"bounded gap");
-        if(pct==30)Console.WriteLine("Longest observed gap at default settings "+gap+" passes.");
+        if(pct==25)Console.WriteLine("Longest observed gap at default settings "+gap+" passes.");
       }
       int[] seen=new int[8];
       for(int slot=0;slot<1500;slot++){
@@ -380,8 +453,9 @@ namespace FlyingEggs {
       options.EggSize=160;Check(!Equal(small,Flight.Shot(720,360,6410,options)),"egg scaling");
       options.Style=1;Check(Flight.Model(options,0)==Flight.A.Modern,"modern");
       options.Style=0;Check(Flight.Model(options,1)==Flight.A.Machine,"classic");
-      options.Style=2;Check(Flight.Model(options,0)!=Flight.Model(options,1),"both");
-      Check(Flight.Pop(6765)>.99&&Flight.Pop(6200)==0&&Flight.Pop(7400)==0,"toast pop");
+      options.Style=2;Check(Flight.Model(options,0)!=Flight.Model(options,1)&&Flight.Model(options,3)==Flight.A.Four,"mixed toaster fleet");
+      Check(Flight.Model(options,2)==Flight.A.Rusty&&Flight.Model(options,5)==Flight.A.RustyModern,"weathered metal");
+      Check(Flight.DeepCount(new Options())==4,"deep layer at default flock");
       double star=Flight.StarTime(0)+522;
       var noStar=Flight.Shot(760,370,star,options);
       options.Stars=true;Check(!Equal(noStar,Flight.Shot(760,370,star,options)),"star visible");
@@ -392,11 +466,11 @@ namespace FlyingEggs {
         Check(Equal(off,Flight.Shot(760,370,8550,options)),"zero equals off");
         options.Chance=100;Check(!Equal(off,Flight.Shot(760,370,8550,options)),"active pair");
       }
-      options.Count=250;
+      options.Count=150;
       var watch=Stopwatch.StartNew();
       var maxFrame=Flight.Shot(5120,2160,6710,options);
       Check(maxFrame.PixelWidth==5120,"maximum frame");
-      Console.WriteLine("250 at 5120 x 2160, single offscreen render "+watch.ElapsedMilliseconds+" ms");
+      Console.WriteLine("150 at 5120 x 2160, single offscreen render "+watch.ElapsedMilliseconds+" ms");
       for(int rate=1;rate<=100;rate++){
         int prev=-1;
         for(int pass=0;pass<1600;pass++)if(Flight.Encounter(pass,rate)){
@@ -440,10 +514,10 @@ namespace FlyingEggs {
       Check(rain.Peak>0,"regular flying cracked egg feeds pool");
       int crashes=0;
       for(int p1=0;p1<10000;p1++){
-         if(Flight.Encounter(p1,30))crashes++;
+         if(Flight.Encounter(p1,25))crashes++;
          Check(!Flight.Encounter(p1,0)&&Flight.Encounter(p1,100),"limits");
       }
-      Check(crashes>=2800&&crashes<=3200,"chance");Console.WriteLine("30 percent collisions "+crashes+"/10000");
+      Check(crashes==2500,"chance");Console.WriteLine("25 percent collisions "+crashes+"/10000");
       bool up=false,down=false;
       for(int i=0;i<8;i++)for(int j=0;j<64;j++){
          Check(Flight.Alt(i,j,.2,false)==Flight.Alt(i,j,.8,false),"level");

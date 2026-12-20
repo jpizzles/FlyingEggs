@@ -135,6 +135,18 @@ namespace FlyingEggs {
        return Math.Min(Math.Min(Math.Max(dx,dy),0)+Math.Sqrt(Sq(Math.Max(dx,0))+Sq(Math.Max(dy,0)))-12,
                     (Math.Sqrt(Sq(u/58)+Sq((v+28)/31))-1)*33);
    }
+   internal readonly BitmapSource[,] Soaked=new BitmapSource[2,3];
+   static BitmapSource Soak(BitmapSource bread,bool green){
+     int w=bread.PixelWidth,h=bread.PixelHeight;
+     var source=new int[w*h];bread.CopyPixels(source,w*4,0);
+     var stains=Colors(green?"152221 303b14 485613 65751e 8ca126 b6d03c ddee72":"42182a 753015 a93d04 d86704 f69704 ffba0b ffee86");
+     return Pixels(w,h,delegate(int x,int y){
+       int pixel=source[x+w*y];
+       if(pixel==0)return 0;
+       double light=((pixel>>16&255)*.68+(pixel>>8&255)*.32)/255;
+       return Pick(stains,.68*light+.14*Noise(x/2,y/2));
+     },null);
+   }
    static BitmapSource Bread(int burnt){
      int[] crumb=Colors(new[]{"bd6430 d68437 e69242 efa64a f6b955 f8c769 ffda78 ffe58c ffefa0 fff3bd",
        "864022 a64e22 b75c21 cd7529 d9862d e99835 f6ac44 ffbd54 ffcd64 ffdf8a",
@@ -183,9 +195,11 @@ namespace FlyingEggs {
    internal Art(){
      SpaceArt();Puppy();Bead=Pearl(false);Core=Pearl(true);for(int i=0;i<Chips.Length;i++)Chips[i]=Chip(i);
      for(int n=0;n<12;n++){Cracks[n]=Egg(true,0,n);Drips[n]=Honey(n);}
-     Whole=Egg(false);Broken=Cracks[0];Drop=Drips[0];Icon=Broken;Machine=Toaster();Modern=Toaster(true);Slice=FlatToast();Charred=FlatToast(true);
+     Whole=Egg(false);Broken=Cracks[0];Drop=Drips[0];Icon=Broken;Machine=Toaster();Modern=Toaster(true);Rusty=Toaster(false,true);RustyModern=Toaster(true,true);Four=FourSlot();Slice=FlatToast();Charred=FlatToast(true);
      LeftShell=Egg(false,-1);RightShell=Egg(false,1);
-     for(int i=0;i<3;i++)Toast[i]=Bread(i);
+     for(int i=0;i<3;i++){
+       Toast[i]=Bread(i);Soaked[0,i]=Soak(Toast[i],false);Soaked[1,i]=Soak(Toast[i],true);
+     }
      for(int i=0;i<Wing.Length;i++)Bake(i);
      for(int i=0;i<Spread.Length;i++)Spread[i]=Puddle(i);
      Seasons();

@@ -90,19 +90,19 @@ namespace FlyingEggs {
  internal sealed partial class Flight {
    Reservoir samplePool;
    internal void ShowSlime(){
-     DemoUntil=0;FocusItem=4;FocusUntil=Watch.Elapsed.TotalMilliseconds+6500;
+     FocusItem=4;FocusUntil=ms+6500;
      samplePool=null;InvalidateVisual();
    }
    internal void SlimeExample(M.DrawingContext g,double w,double h,double ms){
      if(samplePool==null){
        samplePool=new Reservoir();
        samplePool.Sound=delegate{if(Opt.Sizzle&&Opt.Collect&&Opt.Holidays)Fizzle.Play();};
-       samplePool.Begin(w,h*5,0,true,true);samplePool.Land(w*.5,0,1);
+       samplePool.Begin(w,h*5,0,true,true);samplePool.Prime(.64);
      }
      if(Opt.Night)Sky(g,w,h,ms);
      double time=Reservoir.Emerge(2)*1000-2080+ms;
      samplePool.closeUp=ms*.001;
-     samplePool.Begin(w,h*5,time,true,true);samplePool.Land(w*.5,0,.05);
+     samplePool.Begin(w,h*5,time,true,true);
      g.PushTransform(new M.TranslateTransform(0,-4*h));
      samplePool.Paint(g);g.Pop();
    }
@@ -147,10 +147,6 @@ namespace FlyingEggs {
    static readonly M.Pen ripple=new M.Pen(bile[0],1.25);
    static double Pick(int slot,int n){return Flight.Rand(slot,0,902+n);}
    static double Ease(double t){t=Math.Min(1,Math.Max(0,t));return t*t*(3-2*t);}
-   double Surface(double x){
-     double u=Math.Max(0,Math.Min(N,x*N/width));int i=Math.Min(N-1,(int)u);
-     return lip[i].Y+(lip[i+1].Y-lip[i].Y)*(u-i);
-   }
    // Curled vapor and hot droplets start at the same point as the pop.
    internal static void Hiss(M.DrawingContext g,double x,double y,double k,double t){
      if(t<0||t>=1)return;
@@ -190,7 +186,7 @@ namespace FlyingEggs {
    int sounded=-1;
    internal double closeUp=-1;
    void Swamp(M.DrawingContext g){
-     double s=(now-start)/1000,unit=Math.Min(height/1080,width/1080);
+     double s=motion,unit=Math.Min(height/1080,width/1080);
      int slot=(int)(s/5.8);
      double age=s-PopTime(slot);
      double x=width*(.09+.82*Pick(slot,2)),size=unit*(11+8*Pick(slot,3));

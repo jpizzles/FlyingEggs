@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 
 namespace FlyingEggs {
  internal sealed partial class Art {
-   internal BitmapSource Machine,Modern,Slice,Charred;
+   internal BitmapSource Machine,Modern,Rusty,RustyModern,Four,Slice,Charred;
    // The wrist leads. Long primaries catch up after the turn, while the inner
    // coverts stay close to the shoulder. Draw from the trailing edge inward.
    static void Vane(Graphics g,double x,double y,double tx,double ty,double width,double bend,int[] pal,int light) {
@@ -260,7 +260,53 @@ namespace FlyingEggs {
      for(int i=0;i<pts.Length;i++)pts[i]=new Point(xy[i*2],xy[i*2+1]);
      using(var brush=new SolidBrush(C(color)))g.FillPolygon(brush,pts);
    }
-   static BitmapSource Toaster(bool modern=false){
+   // A wide enamel case with a cream deck, four heating elements and
+   // two independent lever banks. The two middle slots straddle the ridge.
+   static BitmapSource FourSlot(){
+     return Pixels(220,160,null,delegate(Graphics g){
+       Orb(g,0x312437,22,99,22,17);Orb(g,0x372339,106,130,24,20);Orb(g,0x372339,174,102,22,17);
+       Poly(g,0x321c32,11,48,16,35,85,7,103,7,198,39,206,51,206,104,201,114,130,144,115,144,18,112,11,104);
+       int[] paint=Colors("743049 c83732 ff5c41 ff9571 f65941 e63929 e63929 d32928 bc2026 b41e29 98132c 84142a 5f1830 501832");
+       int[] side=Colors("692437 b02a29 de4429 ed5739 cf382f b32a28 9f1e2a 911728 87172a 71132d 611831 52152d 421434");
+       for(int x=14;x<=202;x++){
+         bool front=x<=123;
+         int y=(int)(76-(front?.34:.395)*Math.Abs(x-123));
+         double edge=Math.Min(1,Math.Min(x-14,202-x)/7.0);
+         for(int j=0;j<64;j++){
+           double f=j/63.0+.15*(1-edge)+.02*Math.Sin(x*.08);
+           int color=Pick(front?paint:side,f);
+           if(j>51&&j<60)color=Pick(ColorsTrim,(j-52)*.125);
+           using(var b=new SolidBrush(Color.FromArgb(color)))g.FillRectangle(b,x,y+j,1,1);
+         }
+       }
+       Poly(g,0x8e6151,14,44,19,36,88,9,103,9,199,41,202,50,131,81,116,81);
+       Poly(g,0xffebbf,15,41,21,35,89,10,101,10,196,41,201,48,130,76,116,76);
+       Stroke(g,0xfffdf3,3,16,41,117,75,129,75,193,50);
+       for(int i=0;i<4;i++){
+         int x=29+25*i,y=40+8*i;
+         Stroke(g,0xb67c56,11,x,y,x+61,y-23);
+         Stroke(g,0x312133,8,x,y,x+61,y-23);
+         Stroke(g,0xa52523,5,x+1,y+1,x+60,y-21);
+         Stroke(g,0xff7e28,2,x+2,y+2,x+60,y-20);
+         for(int n=0;n<7;n++)Stroke(g,0xffda64,1,x+5+n*8,y+1-n*3,x+6+n*8,y+3-n*3);
+       }
+       for(int j=0;j<2;j++){
+         int x=40+j*48,y=61+j*16;
+         Stroke(g,0xffb472,8,x,y,x,y+31);Stroke(g,0x392033,6,x,y,x,y+30);
+         Stroke(g,0x171428,4,x,y+9,x-11,y+14);
+         Orb(g,0x261e31,x-27,y+10,23,12);Orb(g,0x555068,x-27,y+8,22,10);
+         Orb(g,0xb7afad,x-26,y+8,19,5);Stroke(g,0xfff3d6,2,x-23,y+9,x-15,y+9);
+         Orb(g,0x6c1622,x+6,y+17,17,17);Orb(g,0xffc66a,x+7,y+16,15,15);
+         Orb(g,0xffedbf,x+7,y+16,12,12);Stroke(g,0x67303a,2,x+13,y+22,x+16,y+18);
+       }
+       Stroke(g,0xffdcc2,2,120,81,120,122);
+       for(int j=0;j<4;j++)Stroke(g,0xfdbc75,2,179+j*5,88-j*2,179+j*5,102-j*2);
+       Stroke(g,0xffffff,2,20,46,34,50);Stroke(g,0xfff7cc,2,27,41,27,55);
+     });
+   }
+   static readonly int[] ColorsTrim=Colors("352740 846975 d09f75 fff9ce e1d1b7 b69481 75617a 372942");
+   static BitmapSource Toaster(bool modern=false,bool rusty=false){
+     int[] oxide=Colors("321e26 4e2823 692e1d 84361d a74c24 bf5a25 de7739 eda55c");
      return Pixels(156,134,null,delegate(Graphics g){
        // Bakelite feet and polished steel. The two reflection bands follow
        // the rolled shoulder of the case around its curved end.
@@ -281,6 +327,15 @@ namespace FlyingEggs {
              if(x<18||x>63)c=0x504457;
            }
            if(x>=68 && (x==69||x==141))c=0xcec6b5;
+           if(rusty){
+             // Broad islands along rolled edges, with rough pits and rain streaks.
+             double sx=x+(modern?107:0),n=Noise(x,y);
+             double seam=Math.Min(Math.Abs(x-69),Math.Min(Math.Abs(x-141),Math.Abs(x-16)));
+             double corrosion=.54*Cloud(sx/14,y/10.0)+.22*Cloud(sx/4,y/4.0)+
+               .13*Cloud(sx/2,y/22.0)+.11*n+.19*Math.Pow(t,4)+.16*Math.Exp(-seam*.33);
+             if(corrosion>.627)c=Pick(oxide,.13+.36*n+.3*Cloud(sx/3,y*.38)+(.72-corrosion)*1.65);
+             else if(corrosion>.605&&n>.54)c=0xffb66a;
+           }
            using(var brush=new SolidBrush(Color.FromArgb(c)))g.FillRectangle(brush,x,y,1,1);
          }
        }

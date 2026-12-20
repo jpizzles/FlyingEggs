@@ -6,36 +6,31 @@ using System.Windows.Media.Imaging;
 namespace FlyingEggs {
  internal sealed partial class Flight {
    internal static int WingStyle(int i,long pass){return (int)(((uint)Seed+i*3L+pass*7)%10);}
-   static void FeatherLayer(DrawingContext g,int index,bool far,double x,double y){
+   static void FeatherLayer(DrawingContext g,int index,bool far,double x,double y,double alpha){
      var bmp=far?A.Far[index]:A.Wing[index];
-     Sprite(g,bmp,x-20+A.OriginX[index]+bmp.PixelWidth*.5,y-150+A.OriginY[index]+bmp.PixelHeight*.5,1);
+     Sprite(g,bmp,x-20+A.OriginX[index]+bmp.PixelWidth*.5,y-150+A.OriginY[index]+bmp.PixelHeight*.5,1,alpha);
    }
-   internal static void Bird(DrawingContext g,BitmapSource body,double x,double y,double scale,double course,int beat,double pop=0,int shade=0,int family=0,int look=0,double time=0){
+   internal static void Bird(DrawingContext g,BitmapSource body,double x,double y,double scale,double course,int beat,double pop=0,int shade=0,int family=0,int look=0,double time=0,double alpha=1){
      beat+=family*32;
-     bool machine=body==A.Machine||body==A.Modern;
+     bool machine=body==A.Machine||body==A.Modern||body==A.Four||body==A.Rusty||body==A.RustyModern;
      g.PushTransform(new TranslateTransform(x,y));
      g.PushTransform(new ScaleTransform(-course*scale,scale));
      // Far wing below the body layer. The nearer wing crosses the shell.
      g.PushTransform(new ScaleTransform(-.77,.88));
-     FeatherLayer(g,beat,true,machine?35:19,-25);
+     FeatherLayer(g,beat,true,body==A.Four?49:machine?35:19,-25,alpha);
      g.Pop();
-     Sprite(g,body,0,0,1);
+     Sprite(g,body,0,0,1,alpha);
      if(machine && pop>0){
+       if(body==A.Four)g.PushTransform(new TranslateTransform(5,-2));
        g.PushTransform(new RotateTransform(-17,-6,-34));
        g.PushTransform(new ScaleTransform(1,.88,-6,-34));
        g.PushClip(new RectangleGeometry(new Rect(-64,-220,116,187)));
        Sprite(g,A.Toast[shade],-6,8-145*pop,.57);
        g.Pop();g.Pop();g.Pop();
-       if(pop>.86){
-         double glow=Math.Min(1,(pop-.86)*8);
-         for(int i=0;i<6;i++){
-           double a=i*1.12;
-           g.DrawRectangle(Tint(i%2==0?Brushes.Gold:Brushes.PeachPuff,glow),null,new Rect(-36+Math.Cos(a)*49,-118+Math.Sin(a)*40,4,4));
-         }
-       }
+       if(body==A.Four)g.Pop();
      }
      if(look>=1&&look<=3)Hat(g,look,time);
-     FeatherLayer(g,beat,false,machine?26:look==4||look==5?25:12,machine?7:look==4||look==5?12:2);
+     FeatherLayer(g,beat,false,body==A.Four?43:machine?26:look==4||look==5?25:12,machine?7:look==4||look==5?12:2,alpha);
      g.Pop();g.Pop();
    }
    internal static readonly int[] Cycle={775,230,730,1180,265,615,212,1120,925,530};
@@ -56,16 +51,18 @@ namespace FlyingEggs {
      bool captured=field!=null&&field.Has(301,pass);
      if(!captured&&(t<0||t>=1))return;
      double dir=Rand(2,pass,94)<.5?-1:1;
-     double k=Math.Max(.65,Math.Min(w/900,h/520));
-     double distance=Math.Min(.54*w,h*.96);
-     double dx=dir*distance,dy=h*(.14+.17*Rand(6,pass,94));
+     double launchAge=field==null?0:field.Age-t*1050;
+     bool aimed=preview||field!=null&&launchAge>=580&&launchAge<8680;
+     // Leave an occasional quiet interval, except during a gravity event.
+     if(!aimed&&!captured&&pass%8==5)return;
+     bool far=!preview&&pass%4==2;
+     double k=Math.Max(.65,Math.Min(w/900,h/520))*(far?.42:1);
+     double distance=Math.Min(.54*w,h*.96)*(far?.44:1);
+     double dx=dir*distance,dy=h*(.14+.17*Rand(6,pass,94))*(far?.44:1);
      double x=w*.5+(.5-Rand(4,pass,94))*(w-distance)*.76+(t-.5)*dx;
      double y=h*(.08+Rand(3,pass,94)*.55)+t*dy;
-     // The longest gap between scheduled meteors is 8.1 seconds. Select
-     // a path at launch so a meteor already in flight never jumps.
-     double launchAge=field==null?0:field.Age-t*1050;
-     if(preview||field!=null&&launchAge>=580&&launchAge<8680){
-       dx=h*1.15;dy=h*.4;
+     if(aimed){
+       dx=h*(far?.75:1.15);dy=h*(far?.25:.4);
        x=field.X+(t-.57)*dx;y=field.Y+(t-.57)*dy-h*.085;
      }
      if(!captured&&field!=null)captured=field.Swallow(g,301,pass,x,y);
@@ -92,26 +89,22 @@ namespace FlyingEggs {
      g.DrawRectangle(Tint(Brushes.LightBlue,fade),null,new Rect(x-.55*k,y-1.5*r,1.1*k,3*r));
      g.DrawRectangle(Tint(Brushes.White,fade),null,new Rect(x-2*k,y-2*k,k*4,k*4));
    }
-   internal static double Pop(double t){
-     double u=(t-6200)/1130;
-     return u<=0||u>=1?0:4*u*(1-u);
-   }
-   static void Distance(DrawingContext g,double w,double h,double time,double unit,Options o,int season,Gravity field){
-     // Spaced layers of smaller eggs and toast move more slowly in the distance.
-     int count=Math.Max(0,o.Count-8);
+   internal static int DeepCount(Options o){return Math.Max(0,(o.Count-6)/3);}
+   static void Distance(DrawingContext g,double w,double h,double time,double unit,Options o,int season,Gravity field,bool deep=false){
+     int count=deep?DeepCount(o):Math.Max(0,o.Count-8)-DeepCount(o);
      for(int j=0;j<count;j++){
-       int i=20+j;
-       double period=18500+Rand(i,0,52)*12900,age=time+period*(j+.74*Rand(i,0,34))/count;
+       int i=(deep?500:20)+j;
+       double period=(deep?38700:18500)+Rand(i,0,52)*12900,age=time+period*(j+.74*Rand(i,0,34))/count;
        long pass=(long)(age/period);
        double u=age/period-pass,dir=Dir(i,o.Direction);
        double x=X(w,unit*30,dir,u),y=h*(.06+(j%4+.15+Rand(i,pass,59)*.7)*.22);
        if(o.Angles)y+=h*(u-.5)*(Rand(i,pass,23)-.5)*.24;
-       double scale=unit*(.086+.075*Rand(i,pass,39));
-       if(j%2==0){
+       double scale=unit*(deep?.042+.020*Rand(i,pass,39):.086+.075*Rand(i,pass,39));
+       if(deep||j%2==0){
          bool cracked=o.Cracked&&(j+pass)%3==0;
          int look=Costume(season,i,pass,cracked),family=WingStyle(i,pass);
          if(field!=null&&field.Swallow(g,i,pass,x,y,scale,family,dir))continue;
-         Bird(g,Shell(look,cracked,(int)((i+pass*5)%12)),x,y,scale,dir,Beat(time,i,family),0,0,family,look,time);
+         Bird(g,Shell(look,cracked,(int)((i+pass*5)%12)),x,y,scale,dir,Beat(time,i,family),0,0,family,look,time,deep?.68:1);
        }
        else{
          bool bent=false;
@@ -122,19 +115,85 @@ namespace FlyingEggs {
      }
    }
    internal static BitmapSource Model(Options o,long pass){
-     return o.Style==1||o.Style==2&&pass%2==1?A.Modern:A.Machine;
+     if(o.Style==3||o.Style==2&&pass%4==3)return A.Four;
+     bool modern=o.Style==1||o.Style==2&&pass%2==1;
+     if(pass%3==2)return modern?A.RustyModern:A.Rusty;
+     return modern?A.Modern:A.Machine;
    }
-   internal static void Visitor(DrawingContext g,double w,double h,double time,double unit,Options o,Gravity field=null){
+   // Choose a launch once per crossing. Some toasters don't eject a slice.
+   internal static double Launch(long pass){
+     if(Rand(13,pass,641)<.30)return double.PositiveInfinity;
+     return 4640+Rand(13,pass,642)*3230;
+   }
+   internal static void Visitor(DrawingContext g,double w,double h,double time,double unit,Options o,Gravity field=null,Reservoir lake=null){
      if(!o.Toasters)return;
      long pass=(long)(time/43000);
      double t=time%43000;
      if(t>=13500)return;
      double dir=Dir(13,o.Direction),u=t/13500;
      double x=X(w,45*unit,dir,u),y=h*(.28+.44*Rand(2,pass,89)+(o.Angles?.21*(u-.5):0));
-     double pop=Pop(t);bool bent=false;
-     if(field!=null&&field.Bend(g,302,pass,x,y,out bent))return;
-     Bird(g,Model(o,pass),x,y+unit*1.8*pop,unit*.245,dir,Beat(time,17,WingStyle(17,pass)),pop,o.Char(0,pass)?2:1,WingStyle(17,pass));
-     if(bent)g.Pop();
+     double launch=Launch(pass),age=(t-launch)/1000;
+     double pop=age<0?.64*Math.Max(0,1+age/.22):0;
+     bool bent=false;
+     int shade=o.Char(0,pass)?2:1,family=WingStyle(17,pass);
+     var model=Model(o,pass);
+     if(model==A.Four&&(family==1||family==4||family==6))family=8;
+     bool gone=field!=null&&field.Bend(g,302,pass,x,y,out bent);
+     if(!gone){
+       double recoil=age>=0&&age<.32?Math.Sin(age*Math.PI/.32)*unit*1.3:0;
+       Bird(g,model,x,y+recoil,unit*.245,dir,Beat(time,17,family),pop,shade,family);
+       if(bent)g.Pop();
+     }
+     if(age<0||age>4)return;
+     if(field!=null&&field.CapturedBefore(302,pass,launch+pass*43000))return;
+     // Continue from the tilted slot in world space, carrying part of
+     // the toaster's momentum. The toaster can fly away independently.
+     double ox=X(w,45*unit,dir,launch/13500)+dir*(model==A.Four?3.46:4.68)*unit;
+     double oy=h*(.28+.44*Rand(2,pass,89)+(o.Angles?.21*(launch/13500-.5):0))-(model==A.Four?19.30:18.81)*unit;
+     double kick=unit*(37+Rand(13,pass,644)*8);
+     double radius=unit*8.6,a=h*.89;
+     double vy=-Math.Min(h*(.50+.18*Rand(13,pass,643)),2*Math.Sqrt(a*Math.Max(0,oy-radius*1.25)));
+     double hit=(Math.Sqrt(vy*vy+4*a*Math.Max(0,h-oy-radius))-vy)/(2*a);
+     // Allow room for the last bit of drift on narrow screens.
+     double room=(dir<0?ox:w-ox)-1.4*radius;
+     double vx=dir*Math.Min((w+90*unit)/13.5+kick,Math.Max(0,room)/(hit+.12));
+     if(field!=null){
+       double px=ox+vx*age,py=oy+age*(vy+a*age);
+       if(field.Bend(g,303,pass,px,py,out bent))return;
+       if(bent){
+         DrawPiece(g,A.Toast[shade],px,py,unit*.14,unit*.123,dir*17,1);
+         g.Pop();return;
+       }
+     }
+     if(lake!=null)hit=lake.Impact(200,pass,age,hit,ox,oy,vx,vy,a,radius,0);
+     double wet=age-hit;
+     double angle=dir*(17+(Rand(13,pass,645)-.5)*220*Math.Min(age,hit));
+     if(wet<0||lake==null||lake.Level<=0){
+       if(wet<.18)DrawPiece(g,A.Toast[shade],ox+vx*age,oy+age*(vy+a*age),unit*.14,unit*.123,angle,1);
+       return;
+     }
+     if(wet>=1.8)return;
+     x=ox+vx*hit;
+     Land(g,x,h,wet,unit*1.18,dir,pass,lake);
+     x+=vx*.12*(1-Math.Exp(-wet*7));
+     double soak=Math.Min(1,wet/1.18);
+     double sink=Math.Min(1,wet/1.72);
+     double bob=-.39*Math.Sin(13*wet)*Math.Exp(-wet*3);
+     y=lake.Surface(x)-radius*(1-.83*(1-Math.Exp(-wet*13))-bob-1.64*sink*sink);
+     angle=angle*Math.Exp(-wet*3)+dir*bob*36;
+     DrawPiece(g,A.Toast[shade],x,y,unit*.14,unit*.123,angle,1);
+     // The stain rises in short uneven steps, regardless of the slice's tilt.
+     double line=y+radius*(1-2.35*Math.Sqrt(soak));
+     var stain=new StreamGeometry();
+     using(var p=stain.Open()){
+       p.BeginFigure(new Point(x-2*radius,y+2*radius),true,true);
+       for(int i=-16;i<=16;i++)
+         p.LineTo(new Point(x+i*radius/8,line-unit*Rand(i,pass,650)),true,false);
+       p.LineTo(new Point(x+2*radius,y+2*radius),true,false);
+     }
+     stain.Freeze();g.PushClip(stain);
+     DrawPiece(g,A.Soaked[lake.Green?1:0,shade],x,y,unit*.14,unit*.123,angle,1);
+     g.Pop();
    }
  }
 }

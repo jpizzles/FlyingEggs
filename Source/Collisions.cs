@@ -67,30 +67,63 @@ namespace FlyingEggs {
      Sprite(g,image,x,y,1,alpha);
      g.Pop();g.Pop();
    }
+   // A hollow crown rises around the impact, then folds back into the pool.
+   // Pin the two roots to the water and let the asymmetric tips spread apart.
+   static void Crown(DrawingContext g,double x,double y,double age,double size,double side,long noise,bool green){
+     if(age>=.48)return;
+     double t=age/.48,rise=Math.Sin(Math.PI*Math.Pow(t,.67))*(1-t*.45);
+     var colors=green?Reservoir.SlimeColors:Reservoir.YolkColors;
+     for(int j=0;j<2;j++){
+       double dir=j==0?-1:1;
+       double reach=dir*size*(3+14*(1-Math.Pow(1-t,3)))*(1+.17*side*dir);
+       double height=size*(9+8*Rand(j,noise,621))*rise;
+       for(int band=0;band<3;band++){
+         double dx=reach*(1-.085*band),dy=height*(1-.11*band);
+         var crest=new StreamGeometry();
+         using(var p=crest.Open()){
+           p.BeginFigure(new Point(x,y+size),true,true);
+           p.BezierTo(new Point(x+dx*.56,y+size),new Point(x+dx*.60,y-dy*.85),new Point(x+dx,y-dy),true,false);
+           p.BezierTo(new Point(x+dx*.84,y-dy*.43),new Point(x+dx*.84,y),new Point(x+dx*1.73,y+size*.45),true,false);
+         }
+         crest.Freeze();g.DrawGeometry(colors[3-band],null,crest);
+       }
+       g.DrawEllipse(colors[0],null,new Point(x+reach,y-height),size*.82*rise,size*rise);
+     }
+   }
    internal static void Land(DrawingContext g,double x,double bottom,double age,double size,double side,long noise,Reservoir lake,bool green=false){
      if(age<0||age>=1.95)return;
-     if(lake!=null)lake.Land(x,age,1.2);
+     if(lake!=null){bottom=lake.Surface(x);green|=lake.Green;}
+     bool wet=lake!=null&&lake.Volume>0;
      double fade=Math.Min(1,(1.95-age)/.83);
      double s=size/4.1,flow=side*size*3*(1-Math.Exp(-age*5));
      var spread=green?A.SlimeSpread:A.Spread;
-     Sprite(g,spread[Math.Min(29,(int)(age*49))],x+flow,bottom-34*s,s,fade);
+     if(!wet||age<.46)
+       Sprite(g,spread[Math.Min(29,(int)(age*49))],x+flow,bottom-34*s,s,wet?1-age/.46:fade);
+     Crown(g,x,bottom,age,size,side,noise,green);
+     if(age>.89)return;
      for(int i=0;i<13;i++){
        double q=Rand(i,noise,53),p=Rand(i,noise,83);
-       double f=age-.042*p;
+       double f=age-.025-.045*p;
        if(f<0)continue;
-       double speed=22+q*57,acc=173+21*p;
-       double dt=speed/acc;
-       double xx=x+size*((i%2==0?1:-1)*(22+47*p)+side*11)*Math.Min(f,dt);
-       double yy=bottom-size*(2+Math.Max(0,speed*f-acc*f*f));
-       double a=.021+.056*Rand(i,noise,88);
-       if(f<dt)DrawPiece(g,green?A.Slime:A.Bead,xx,yy,size*a*.78,size*a*(1.28-f),side*24,fade);
-       else Sprite(g,spread[29],xx,bottom-6*size*a,size*a*.21,fade);
+       double speed=36+q*85,acc=195+39*p;
+       double dt=speed/acc,dir=i%2==0?1:-1;
+       double xx=x+size*(dir*4+(dir*(23+41*p)+side*10)*Math.Min(f,dt));
+       double surface=lake==null?bottom:lake.Surface(xx);
+       double vy=2*acc*f-speed,a=.019+.048*Rand(i,noise,88);
+       if(f<dt){
+         double yy=surface-size*(1.8+speed*f-acc*f*f);
+         double stretch=1+Math.Abs(vy)*.004;
+         DrawPiece(g,green?A.Slime:A.Bead,xx,yy,size*a/stretch,size*a*stretch,dir*vy*.27,1);
+       }else if(f-dt<.20){
+         double u=(f-dt)/.20;
+         Sprite(g,spread[29],xx,surface-6*size*a,size*a*(.16+.23*u),1-u);
+       }
      }
    }
    static readonly int[] Pieces={6,12,5,4,7,14,4,8,11,17,22};
    static readonly double[] SpreadSpeed={.84,1.24,.68,.52,1.1,1.16,.62,1.02,.96,1.28,1.42};
    static readonly double[] LiftSpeed={.78,1.18,.69,.47,.56,.94,.58,1.32,1.06,1.16,1.29};
-   static void Break(DrawingContext g,double x,double y,double carry,double k,double h,double t,long pass,int j,int style,double bottom,Reservoir lake,double course,int beat){
+   static void Break(DrawingContext g,double x,double y,double carry,double k,double h,double t,long pass,int j,int style,double bottom,Reservoir lake,double course,int beat,bool beam=false){
      double sign=j==0?-1:1;
      int family=WingStyle(j+10,pass);
      long seed=pass*71+style*23+j;
@@ -161,6 +194,7 @@ namespace FlyingEggs {
        double gravity=acceleration*(plume?.35:wing?.53:1);
        double floor=bottom-ground*k;
        double hit=(Math.Sqrt(vy*vy+4*gravity*Math.Max(0,floor-oy))-vy)/(2*gravity);
+       if(liquid&&lake!=null)hit=lake.Impact(8+(beam?2:j)*64+i,pass,clock,hit,ox,oy,vx,vy,gravity,ground*k,main?1.5:.009+.41*size/k);
        double f=Math.Min(clock,hit),age=clock-hit;
        if(age>=1.95)continue;
        double px=ox+vx*f,py=oy+vy*f+gravity*f*f;
@@ -168,9 +202,9 @@ namespace FlyingEggs {
          if(age>=0){
            if(main)Land(g,px,bottom,age,k*1.41,Math.Sign(vx),seed,lake);
            else{
-             if(lake!=null)lake.Land(px,age,.4);
-             double s=size*.58;
-             Sprite(g,A.Spread[Math.Min(29,(int)(age*97))],px,bottom-34*s,s,Math.Min(1,(1.65-age)*1.2));
+             double s=size*.58,surface=lake==null?bottom:lake.Surface(px);
+             var spread=lake!=null&&lake.Green?A.SlimeSpread:A.Spread;
+             Sprite(g,spread[Math.Min(29,(int)(age*97))],px,surface-34*s,s,Math.Min(1,(.62-age)*2.6));
            }
            continue;
          }

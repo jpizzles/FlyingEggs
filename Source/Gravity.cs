@@ -91,6 +91,7 @@ namespace FlyingEggs {
      internal bool Has(int id,long pass){
        Catch item;return caught.TryGetValue(id,out item)&&item.Pass==pass;
      }
+     internal bool CapturedBefore(int id,long pass,double time){return Has(id,pass)&&caught[id].Start<=time;}
      static double Twist(double t){return t*(1.15+t*(3.3+4.45*t));}
      static double Radius(double t){return Math.Max(0,1-.43*t-.57*t*t);}
      static Point Stream(double q,double a,double radius){
@@ -211,8 +212,7 @@ namespace FlyingEggs {
        g.PushTransform(new MatrixTransform(transform));pushed=true;return false;
      }
    }
-   readonly Gravity gravity=new Gravity(),exampleHole=new Gravity();
-   internal void PreviewHole(){DemoUntil=0;FocusItem=3;FocusUntil=Watch.Elapsed.TotalMilliseconds+11600;InvalidateVisual();}
+   readonly Gravity gravity=new Gravity();
    internal static void HoleExample(DrawingContext g,double w,double h,double ms,Gravity field,Options opt){
      field.Begin(w,h,ms,1,opt,true);
      field.Paint(g);

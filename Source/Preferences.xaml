@@ -79,7 +79,7 @@
   </Grid>
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
    <StackPanel Margin="0,0,4,0">
-    <Border BorderBrush="#404352" BorderThickness="1" Padding="5" CornerRadius="12" Background="Black" Height="172">
+    <Border BorderBrush="#404352" BorderThickness="1" Padding="5" CornerRadius="12" Background="Black" Height="161">
       <Grid Name="Stage"/>
     </Border>
     <TextBlock Text="Flight direction" Margin="0,13,0,7" FontWeight="SemiBold"/>
@@ -88,27 +88,33 @@
       <RadioButton Name="Dir1" GroupName="Flight" Content="Left to right  →"/>
       <RadioButton Name="Dir2" GroupName="Flight" Content="↔  Both"/>
     </UniformGrid>
-    <DockPanel  Margin="0,8,0,0" Height="27">
+    <DockPanel  Margin="0,4,0,0" Height="25">
       <TextBlock Text="Flock size" Width="125" VerticalAlignment="Center"/>
       <TextBlock DockPanel.Dock="Right" Name="CountValue" Foreground="#FFCB62" Width="58" TextAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center"/>
-      <Slider Name="Count" Minimum="5" Maximum="250" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Flock size"/>
+      <Slider Name="Count" Minimum="5" Maximum="150" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Flock size"/>
     </DockPanel>
-    <DockPanel  Margin="0,8,0,0" Height="27">
+    <DockPanel Margin="0,4,0,0" Height="25">
+      <TextBlock Text="Speed" Width="125" VerticalAlignment="Center"/>
+      <TextBlock DockPanel.Dock="Right" Name="SpeedValue" Foreground="#FFCB62" Width="58" TextAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      <Slider Name="Speed" Minimum="50" Maximum="200" TickFrequency="5" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ToolTip="100% is the default. 115% matches the original pace." AutomationProperties.Name="Speed in percent"/>
+    </DockPanel>
+    <DockPanel Margin="0,4,0,0" Height="25">
       <TextBlock Text="Egg size" Width="125" VerticalAlignment="Center"/>
       <TextBlock DockPanel.Dock="Right" Name="EggValue" Foreground="#FFCB62" Width="58" TextAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center"/>
       <Slider Name="EggSize" Minimum="50" Maximum="160" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Egg size"/>
     </DockPanel>
-    <DockPanel Name="MachineSize" Margin="0,8,0,0" Height="27">
+    <DockPanel Name="MachineSize" Margin="0,4,0,0" Height="25">
       <TextBlock Text="Toaster size" Width="125" VerticalAlignment="Center"/>
       <TextBlock DockPanel.Dock="Right" Name="MachineValue" Foreground="#FFCB62" Width="58" TextAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center"/>
       <Slider Name="ToasterSize" Minimum="50" Maximum="160" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Toaster size"/>
     </DockPanel>
     <DockPanel Name="Styles" Margin="0,10,0,0">
       <TextBlock Text="Toasters" Width="125" VerticalAlignment="Center"/>
-      <UniformGrid Columns="3">
+      <UniformGrid Columns="4">
        <RadioButton Name="Style0" GroupName="Style" Content="Classic"/>
        <RadioButton Name="Style1" GroupName="Style" Content="Modern"/>
-       <RadioButton Name="Style2" GroupName="Style" Content="Both"/>
+       <RadioButton Name="Style3" GroupName="Style" Content="4-slot"/>
+       <RadioButton Name="Style2" GroupName="Style" Content="All"/>
       </UniformGrid>
     </DockPanel>
     <DockPanel  Margin="0,10,0,0">
@@ -130,7 +136,7 @@
      </StackPanel>
      <StackPanel Grid.Column="2">
        <CheckBox Name="Angles" Content="Vary angles"/>
-       <CheckBox Name="Calm" Content="Slow flight"/>
+       <CheckBox Name="Calm" Content="Slow flight" ToolTip="Play in slow motion at 35% of the selected speed."/>
        <CheckBox Name="Stars" Content="Shooting stars"/>
        <CheckBox Name="Fun" Content="Background fun" ToolTip="Occasional visitors, space flybys and black holes."/>
        <CheckBox Name="Holidays" Content="Holidays" ToolTip="October brings monsters, green yolk and a witch. In December, watch for Christmas hats."/>
@@ -141,9 +147,6 @@
     <Grid>
      <TextBlock FontWeight="SemiBold" Text="Collision chance" VerticalAlignment="Center"/>
      <TextBlock Name="Percent" FontWeight="Bold" Foreground="#FFCB62" Margin="142,0,0,0" VerticalAlignment="Center"/>
-     <Button Name="Hole" Content="Black hole" FontSize="13" Padding="9,5" HorizontalAlignment="Right" Margin="0,0,250,0"/>
-     <Button Name="Visit" Content="Preview visitor" FontSize="13" Padding="12,5" HorizontalAlignment="Right" Margin="0,0,122,0"/>
-     <Button Name="Demo" Content="Preview crash" FontSize="13" Padding="12,5" HorizontalAlignment="Right"/>
     </Grid>
     <Slider Name="Chance" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Margin="0,9,0,5" AutomationProperties.Name="Collision chance in percent" Foreground="#FFBF40"/>
     <TextBlock Name="Hint" TextWrapping="Wrap" Foreground="#C0C2D1" FontSize="13"/>

@@ -146,7 +146,7 @@ namespace FlyingEggs {
      }
      if(dt<0||dt>4)return;
      double k=Math.Min(h/160,span*5.2);
-     Break(g,px,py,0,k,h,dt,pass,0,10,floor,lake,1,9);
+     Break(g,px,py,0,k,h,dt,pass,0,10,floor,lake,1,9,true);
      if(dt<.73){
        double q=dt/.73,fade=(1-q)*(1-q);
        g.DrawEllipse(null,new M.Pen(Tint(M.Brushes.Gold,fade),7*scale),new P(px,py),h*.39*Math.Sqrt(q),h*.39*Math.Sqrt(q));
