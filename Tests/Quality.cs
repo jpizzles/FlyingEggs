@@ -20,7 +20,13 @@ namespace FlyingEggs {
   static void Pump(){var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(delegate{frame.Continue=false;}));Dispatcher.PushFrame(frame);}
   static void Click(Button b){((IInvokeProvider)new ButtonAutomationPeer(b).GetPattern(PatternInterface.Invoke)).Invoke();Pump();}
   static int[] Pix(BitmapSource b){int[] data=new int[b.PixelWidth*b.PixelHeight];b.CopyPixels(data,b.PixelWidth*4,0);return data;}
+  static BitmapSource DateShot(double t,Options opt,int month){
+    var v=new DrawingVisual();
+    using(var g=v.RenderOpen())Flight.Scene(g,600,260,t,opt,false,0,null,0,month);
+    var b=new RenderTargetBitmap(600,260,96,96,PixelFormats.Pbgra32);b.Render(v);return b;
+  }
   static bool Equal(BitmapSource a,BitmapSource b){
+    if(a.PixelWidth!=b.PixelWidth||a.PixelHeight!=b.PixelHeight)return false;
     int[] x=Pix(a),y=Pix(b);for(int i=0;i<x.Length;i++)if(x[i]!=y[i])return false;return true;
   }
   [STAThread] static int Main(){
@@ -30,7 +36,9 @@ namespace FlyingEggs {
       var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
       var p=new Preferences(new Options());
       p.Box.WindowStartupLocation=WindowStartupLocation.Manual;p.Box.Left=-24000;p.Box.Top=-24000;p.Box.ShowInTaskbar=false;p.Box.ShowActivated=false;
-      p.Box.Show();Pump();p.Preview.Time=5160;p.Preview.InvalidateVisual();
+      p.Box.Show();Pump();
+      Check(p.Item<TextBlock>("Publisher").Text=="Hatch IQ"&&p.Item<TextBlock>("Publisher").IsVisible,"Hatch IQ subtitle");
+      p.Preview.Time=5160;p.Preview.InvalidateVisual();
       SaveWindow(p.Box,"settings.png");
       var scroll=(ScrollViewer)((DockPanel)p.Box.Content).Children[2];
       Console.WriteLine("Dialog overflow "+scroll.ScrollableHeight);
@@ -40,8 +48,8 @@ namespace FlyingEggs {
       p.Item<CheckBox>("Stars").IsChecked=false;p.Item<CheckBox>("Toasters").IsChecked=false;
       p.Item<CheckBox>("Collisions").IsChecked=false;p.Item<CheckBox>("Angles").IsChecked=false;
       p.Item<CheckBox>("Calm").IsChecked=true;p.Item<CheckBox>("Cracked").IsChecked=false;
-      for(int j=0;j<5;j++){Click(p.Item<Button>("Visit"));Check(p.Preview.Guest==j&&p.Preview.FocusItem==2,"visitor preview");}
-      p.Item<CheckBox>("Fun").IsChecked=false;p.Item<CheckBox>("Night").IsChecked=false;
+      for(int j=0;j<Flight.Visitors.Length;j++){Click(p.Item<Button>("Visit"));Check(p.Preview.Guest==j&&p.Preview.FocusItem==2,"visitor preview");}
+      p.Item<CheckBox>("Holidays").IsChecked=false;p.Item<CheckBox>("Fun").IsChecked=false;p.Item<CheckBox>("Night").IsChecked=false;
       p.Item<CheckBox>("Collect").IsChecked=false;
       p.Item<Slider>("Chance").Value=77;
       Click(p.Item<Button>("Demo"));
@@ -50,11 +58,11 @@ namespace FlyingEggs {
       for(int j=1;j<=11;j++){Click(p.Item<Button>("Demo"));Check(p.Preview.Example==j%11,"preview order");}
       Click(p.Item<Button>("Save"));
       Options saved=Options.Read();
-      Check(!saved.Fun&&!saved.Night&&!saved.Collect&&saved.Direction==2 && saved.EggSize==137&&saved.ToasterSize==74&&saved.Count==46&&!saved.Stars&&!saved.Toasters&&!saved.Collisions&&saved.Style==1 && !saved.Cracked && !saved.Angles && saved.ToastMode==0 && saved.Calm && saved.Chance==77,"save and reopen");
+      Check(!saved.Holidays&&!saved.Fun&&!saved.Night&&!saved.Collect&&saved.Direction==2 && saved.EggSize==137&&saved.ToasterSize==74&&saved.Count==46&&!saved.Stars&&!saved.Toasters&&!saved.Collisions&&saved.Style==1 && !saved.Cracked && !saved.Angles && saved.ToastMode==0 && saved.Calm && saved.Chance==77,"save and reopen");
       var q=new Preferences(saved);
       q.Box.WindowStartupLocation=WindowStartupLocation.Manual;q.Box.Left=-24000;q.Box.Top=-24000;q.Box.ShowInTaskbar=false;q.Box.ShowActivated=false;q.Box.Show();Pump();
       Click(q.Item<Button>("Reset"));
-      Check(q.Values.Night&&q.Values.Fun&&q.Values.Collect&&q.Values.Angles&&q.Values.Chance==30&&q.Values.ToastMode==2&&q.Values.Collisions&&q.Values.Toasters&&q.Values.Stars&&q.Values.Cracked&&!q.Values.Calm&&q.Values.Direction==0&&q.Values.EggSize==100&&q.Values.ToasterSize==100,"reset");
+      Check(q.Values.Holidays&&q.Values.Night&&q.Values.Fun&&q.Values.Collect&&q.Values.Angles&&q.Values.Chance==30&&q.Values.ToastMode==2&&q.Values.Collisions&&q.Values.Toasters&&q.Values.Stars&&q.Values.Cracked&&!q.Values.Calm&&q.Values.Direction==0&&q.Values.EggSize==100&&q.Values.ToasterSize==100,"reset");
       q.Box.Close();Check(Options.Read().Chance==77,"cancel");
       for(int i=0;i<3;i++)for(int j=0;j<3;j++)for(int mask=0;mask<16;mask++){
         var v=new Options{Direction=i,Style=j,ToastMode=(mask%3),Calm=(mask&1)>0,Angles=(mask&2)>0,Toasters=(mask&4)>0,Cracked=(mask&8)>0,Chance=(i*23+j*11+mask)%101};
@@ -71,12 +79,20 @@ namespace FlyingEggs {
         Check(!Equal(Flight.A.Cracks[i],Flight.A.Cracks[j]),"unique fracture");
         Check(!Equal(Flight.A.Drips[i],Flight.A.Drips[j]),"unique yolk");
       }
-      for(int n=0;n<32;n++){
-        Check(!Equal(Flight.A.Wing[n],Flight.A.Wing[(n+1)%32]),"moving wings");
-        var wing=Flight.A.Wing[n];var data=Pix(wing);
-        for(int j=0;j<data.Length;j++){
-          if(data[j]!=0&&(j<wing.PixelWidth||j>=data.Length-wing.PixelWidth||j%wing.PixelWidth==0||j%wing.PixelWidth==wing.PixelWidth-1))throw new Exception("clipped wing "+n);
+      var styles=new System.Collections.Generic.HashSet<int>();
+      for(int a=0;a<10;a++){
+        styles.Add(Flight.WingStyle(a,0));
+        for(int b=0;b<a;b++){
+          Check(!Equal(Flight.A.Wing[32*a],Flight.A.Wing[32*b]),"distinct wing");
+          Check(!Equal(Flight.A.Torn[a],Flight.A.Torn[b]),"distinct torn wing");
         }
+      }
+      Check(styles.Count==10,"ten families");
+      for(int n=0;n<320;n++){
+        Check(!Equal(Flight.A.Wing[n],Flight.A.Wing[n/32*32+(n+1)%32]),"moving wings");
+        var wing=Flight.A.Wing[n];
+        int x=Flight.A.OriginX[n],y=Flight.A.OriginY[n];
+        Check(x>0&&y>0&&wing.PixelWidth>0&&wing.PixelHeight>0&&x+wing.PixelWidth<192&&y+wing.PixelHeight<300,"wing bounds");
       }
       for(int pct=0;pct<=100;pct++){
         int hits=0,last=-1,gap=0;
@@ -85,6 +101,35 @@ namespace FlyingEggs {
         Check(pct==0||gap<=Math.Ceiling(100.0/pct)+2,"bounded gap");
         if(pct==30)Console.WriteLine("Longest observed gap at default settings "+gap+" passes.");
       }
+      int[] seen=new int[8];
+      for(int slot=0;slot<1500;slot++){
+        seen[Flight.Costume(12,4,slot,false)]++;
+        seen[Flight.Costume(10,4,slot,false)]++;
+        seen[Flight.Costume(10,4,slot,true)]++;
+        Check(Flight.Costume(9,4,slot,true)==0,"off season");
+      }
+      for(int a=1;a<8;a++)Check(seen[a]>0&&seen[a]<780,"seasonal variety");
+      Check(Flight.Cycle[1]*4<Flight.Cycle[3]&&Flight.Cycle[6]*4<Flight.Cycle[7],"small wings beat faster");
+      Check(!Equal(Flight.A.Slime,Flight.A.Bead)&&!Equal(Flight.A.SlimeSpread[22],Flight.A.Spread[22]),"green yolk splash");
+      int witchFrames=0;
+      for(int tick=0;tick<115;tick++){
+        var frame=new DrawingVisual();
+        using(var g=frame.RenderOpen())Flight.WitchPass(g,800,400,tick*1000);
+        if(!frame.ContentBounds.IsEmpty)witchFrames++;
+      }
+      Check(witchFrames==3||witchFrames==4,"witch timing");
+      foreach(int month in new[]{10,12}){
+        bool visited=false;
+        for(int i=0;i<25&&!visited;i++){
+          var v=new Options{Holidays=false};
+          var plain=DateShot(i*4813,v,6);
+          Check(Equal(plain,DateShot(i*4813,v,month)),"holiday switch off");
+          v.Holidays=true;Check(Equal(plain,DateShot(i*4813,v,6)),"ordinary month");
+          visited=!Equal(plain,DateShot(i*4813,v,month));
+        }
+        Check(visited,"costumed eggs");
+      }
+      Console.WriteLine("Holiday switch, calendar, all seven looks, splash, witch and flight timing passed.");
       var skyOpt=new Options{Night=false,Fun=false,Stars=false};
       double arrival=Flight.Arrival(0)+11600;
       var blank=Flight.Shot(960,540,arrival,skyOpt);
@@ -97,9 +142,9 @@ namespace FlyingEggs {
       Check(Flight.WheelFrame(0)==Flight.WheelFrame(6)&&Flight.WheelFrame(0)!=Flight.WheelFrame(2),"wheels");
       Check(!Equal(Flight.A.Swimmer[0],Flight.A.Swimmer[14]),"waving astronaut");
       var orbiters=new System.Collections.Generic.HashSet<int>();
-      for(int i=0;i<5;i++)orbiters.Add(Flight.GuestIndex(i));
-      Check(orbiters.Count==5,"five unique visitors");
-      for(int i=0;i<5;i++){
+      for(int i=0;i<Flight.Visitors.Length;i++)orbiters.Add(Flight.GuestIndex(i));
+      Check(orbiters.Count==6,"six unique visitors");
+      for(int i=0;i<Flight.Visitors.Length;i++){
         var frame=new DrawingVisual();
         using(var g=frame.RenderOpen())Flight.Orbit(g,480,176,2500,i);
         var bb=frame.ContentBounds;

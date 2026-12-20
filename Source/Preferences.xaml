@@ -64,7 +64,10 @@
  <DockPanel Margin="23,15,23,16">
   <Grid DockPanel.Dock="Top" Margin="0,0,0,13">
     <StackPanel Orientation="Horizontal"><Image x:Name="Mark" Height="42" Width="38" Margin="0,0,8,0"/>
-      <TextBlock Text="Flying Eggs" VerticalAlignment="Center" FontSize="27" FontWeight="Bold"/></StackPanel>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="Flying Eggs" FontSize="27" FontWeight="Bold"/>
+        <TextBlock x:Name="Publisher" Text="Hatch IQ" Foreground="#FFC979" Margin="1,-3,0,0" FontSize="14" FontWeight="SemiBold"/>
+      </StackPanel></StackPanel>
     <Button x:Name="Full" Content="Full screen" HorizontalAlignment="Right" FontSize="14" Padding="14,6"/>
   </Grid>
   <Grid DockPanel.Dock="Bottom" Margin="0,15,0,0">
@@ -128,8 +131,8 @@
        <CheckBox Name="Angles" Content="Vary angles"/>
        <CheckBox Name="Calm" Content="Slow flight"/>
        <CheckBox Name="Stars" Content="Shooting stars"/>
-       <CheckBox Name="Fun" Content="Background fun" ToolTip="A passing space station, satellite, astronaut, Roadster or frozen astronaut."/>
-       <TextBlock Text="Yolk clears every 10 minutes" Foreground="#C0C2D1" FontSize="13" Height="33" Padding="0,7,0,0"/>
+       <CheckBox Name="Fun" Content="Background fun" ToolTip="A passing space station, satellite, astronaut, Roadster, frozen astronaut or Frankie."/>
+       <CheckBox Name="Holidays" Content="Holidays" ToolTip="October brings monsters, green yolk and a witch. In December, watch for Christmas hats."/>
      </StackPanel>
     </Grid>
     <Border Height="1" Background="#373946" Margin="0,10,0,13"/>

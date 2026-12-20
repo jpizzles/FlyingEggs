@@ -22,15 +22,27 @@ namespace FlyingEggs {
       g.PushTransform(new RotateTransform(-15,465,78));Flight.Sprite(g,Flight.A.Guests[0],465,78,.62);g.Pop();
     }
     var hero=new RenderTargetBitmap(1400,464,96,96,PixelFormats.Pbgra32);hero.Render(cover);Flight.Write(hero,"hero.png");
+    var wings=new DrawingVisual();
+    using(var g=wings.RenderOpen()){
+      g.DrawRectangle(Brushes.Black,null,new System.Windows.Rect(0,0,1400,448));
+      for(int j=0;j<10;j++)Flight.Bird(g,Flight.A.Whole,126+j%5*280,118+j/5*217,.89,-1,5,0,0,j);
+    }
+    var plate=new RenderTargetBitmap(1400,448,96,96,PixelFormats.Pbgra32);plate.Render(wings);Flight.Write(plate,"wings.png");
     var space=new DrawingVisual();
     using(var g=space.RenderOpen()){
-      g.DrawRectangle(Brushes.Black,null,new System.Windows.Rect(0,0,1400,255));Flight.Sky(g,1400,255,3350);
-      for(int i=0;i<5;i++){
+      g.DrawRectangle(Brushes.Black,null,new System.Windows.Rect(0,0,1680,255));Flight.Sky(g,1680,255,3350);
+      for(int i=0;i<Flight.Visitors.Length;i++){
         g.PushTransform(new TranslateTransform(280*i-65,12));
         Flight.Orbit(g,410,230,2600,i);g.Pop();
       }
     }
-    var atlas=new RenderTargetBitmap(1400,255,96,96,PixelFormats.Pbgra32);atlas.Render(space);Flight.Write(atlas,"visitors.png");
+    var atlas=new RenderTargetBitmap(1680,255,96,96,PixelFormats.Pbgra32);atlas.Render(space);Flight.Write(atlas,"visitors.png");
+    var pup=new DrawingVisual();
+    using(var g=pup.RenderOpen()){
+      g.DrawRectangle(Brushes.Black,null,new System.Windows.Rect(0,0,860,432));
+      Flight.Sky(g,860,432,3200);Flight.Orbit(g,860,432,2600,5);
+    }
+    var snap=new RenderTargetBitmap(860,432,96,96,PixelFormats.Pbgra32);snap.Render(pup);Flight.Write(snap,"Frankie.png");
     var v=new DrawingVisual();RenderOptions.SetBitmapScalingMode(v,BitmapScalingMode.NearestNeighbor);
     using(var g=v.RenderOpen()){
       g.DrawRectangle(Brushes.Black,null,new System.Windows.Rect(0,0,1200,800));

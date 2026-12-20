@@ -11,7 +11,7 @@ namespace FlyingEggs {
  // silhouettes. Only the feathers change shape through a wing beat.
  internal sealed partial class Art {
    internal BitmapSource Whole, Broken, Drop, Icon,LeftShell,RightShell;
-   internal BitmapSource[] Toast=new BitmapSource[3],Wing=new BitmapSource[32],Far=new BitmapSource[32];
+   internal BitmapSource[] Toast=new BitmapSource[3],Wing=new BitmapSource[320],Far=new BitmapSource[320];
    static int[] Colors(string row) { return Array.ConvertAll(row.Split(' '),s=>unchecked((int)0xff000000)|Convert.ToInt32(s,16)); }
    static int Pick(int[] p,double f){return p[Math.Max(0,Math.Min(p.Length-1,(int)(f*p.Length)))];}
    static double Sq(double x){return x*x;}
@@ -181,21 +181,14 @@ namespace FlyingEggs {
      },null);
    }
    internal Art(){
-     SpaceArt();Bead=Pearl(false);Core=Pearl(true);for(int i=0;i<Chips.Length;i++)Chips[i]=Chip(i);
+     SpaceArt();Puppy();Bead=Pearl(false);Core=Pearl(true);for(int i=0;i<Chips.Length;i++)Chips[i]=Chip(i);
      for(int n=0;n<12;n++){Cracks[n]=Egg(true,0,n);Drips[n]=Honey(n);}
      Whole=Egg(false);Broken=Cracks[0];Drop=Drips[0];Icon=Broken;Machine=Toaster();Modern=Toaster(true);Slice=FlatToast();Charred=FlatToast(true);
      LeftShell=Egg(false,-1);RightShell=Egg(false,1);
      for(int i=0;i<3;i++)Toast[i]=Bread(i);
-     for(int i=0;i<Wing.Length;i++){
-       var wing=Wing[i]=Feathers(i);
-       var shade=new byte[wing.PixelWidth*wing.PixelHeight*4];
-       wing.CopyPixels(shade,wing.PixelWidth*4,0);
-       for(int p=0;p<shade.Length;p+=4){
-         shade[p]=(byte)(shade[p]*.87);shade[p+1]=(byte)(shade[p+1]*.8);shade[p+2]=(byte)(shade[p+2]*.78);
-       }
-       Far[i]=BitmapSource.Create(wing.PixelWidth,wing.PixelHeight,96,96,wing.Format,null,shade,wing.PixelWidth*4);Far[i].Freeze();
-     }
+     for(int i=0;i<Wing.Length;i++)Bake(i);
      for(int i=0;i<Spread.Length;i++)Spread[i]=Puddle(i);
+     Seasons();
    }
  }
 }

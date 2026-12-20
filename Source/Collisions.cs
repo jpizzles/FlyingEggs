@@ -43,10 +43,10 @@ namespace FlyingEggs {
          y=Alt(j==0?1:7,pass,u,o.Angles)*h;
        }
        if(crash&&t>=0){
-         Break(g,end,level,carry,k,h,t,pass,j,style,bottom,lake,course,Beat(ms,j+10));continue;
+         Break(g,end,level,carry,k,h,t,pass,j,style,bottom,lake,course,Beat(ms-1000*t,j+10,WingStyle(j+10,pass)));continue;
        }
        if(x< -42*k||x>w+42*k)continue;
-       Bird(g,A.Whole,x,y,k/4,course,Beat(ms,j+10));
+       Bird(g,A.Whole,x,y,k/4,course,Beat(ms,j+10,WingStyle(j+10,pass)),0,0,WingStyle(j+10,pass));
      }
    }
    // Shell fragments and droplets inherit the pair's incoming motion.
@@ -59,12 +59,13 @@ namespace FlyingEggs {
      Sprite(g,image,x,y,1,alpha);
      g.Pop();g.Pop();
    }
-   internal static void Land(DrawingContext g,double x,double bottom,double age,double size,double side,long noise,Reservoir lake){
+   internal static void Land(DrawingContext g,double x,double bottom,double age,double size,double side,long noise,Reservoir lake,bool green=false){
      if(age<0||age>=1.95)return;
      if(lake!=null)lake.Land(x,age,1.2);
      double fade=Math.Min(1,(1.95-age)/.83);
      double s=size/4.1,flow=side*size*3*(1-Math.Exp(-age*5));
-     Sprite(g,A.Spread[Math.Min(29,(int)(age*49))],x+flow,bottom-34*s,s,fade);
+     var spread=green?A.SlimeSpread:A.Spread;
+     Sprite(g,spread[Math.Min(29,(int)(age*49))],x+flow,bottom-34*s,s,fade);
      for(int i=0;i<13;i++){
        double q=Rand(i,noise,53),p=Rand(i,noise,83);
        double f=age-.042*p;
@@ -74,8 +75,8 @@ namespace FlyingEggs {
        double xx=x+size*((i%2==0?1:-1)*(22+47*p)+side*11)*Math.Min(f,dt);
        double yy=bottom-size*(2+Math.Max(0,speed*f-acc*f*f));
        double a=.021+.056*Rand(i,noise,88);
-       if(f<dt)DrawPiece(g,A.Bead,xx,yy,size*a*.78,size*a*(1.28-f),side*24,fade);
-       else Sprite(g,A.Spread[29],xx,bottom-6*size*a,size*a*.21,fade);
+       if(f<dt)DrawPiece(g,green?A.Slime:A.Bead,xx,yy,size*a*.78,size*a*(1.28-f),side*24,fade);
+       else Sprite(g,spread[29],xx,bottom-6*size*a,size*a*.21,fade);
      }
    }
    static readonly int[] Pieces={6,12,5,4,7,14,4,8,11,17,22};
@@ -83,30 +84,39 @@ namespace FlyingEggs {
    static readonly double[] LiftSpeed={.78,1.18,.69,.47,.56,.94,.58,1.32,1.06,1.16,1.29};
    static void Break(DrawingContext g,double x,double y,double carry,double k,double h,double t,long pass,int j,int style,double bottom,Reservoir lake,double course,int beat){
      double sign=j==0?-1:1;
+     int family=WingStyle(j+10,pass);
      long seed=pass*71+style*23+j;
      double delay=.055+(style==6&&j==1?.16:.04*Rand(j,seed,39));
      double acceleration=h*.87;
      if(t<delay){
-       Bird(g,A.Cracks[(style+j*7)%12],x+carry*t,y+acceleration*t*t,k/4,course,beat);return;
+       Bird(g,A.Cracks[(style+j*7)%12],x+carry*t,y+acceleration*t*t,k/4,course,beat,0,0,family);return;
      }
      x+=carry*delay;y+=acceleration*delay*delay;t-=delay;
      if(t>4)return;
      double force=SpreadSpeed[style],lift=LiftSpeed[style];
      if(style==2||style==6){force*=j==0?.57:1.42;lift*=j==0?.67:1.22;}
      int pieces=Pieces[style],spray=8+pieces;
-     for(int i=0;i<4+pieces+spray;i++){
+     bool tear=style==10||style==1&&j==1||style==5&&j==0||style==9;
+     int end=4+pieces+spray;
+     for(int i=0;i<end+(tear?5:0);i++){
        double r=Rand(i,seed,11),p=Rand(i,seed,4),q=Rand(i,seed,65);
        double side=(i&1)==0?-1:1;
        bool wing=i<2,half=i==2||i==3,chip=i>=4&&i<4+pieces;
-       bool liquid=i>=4+pieces,main=i==4+pieces;
+       bool plume=i>=end,liquid=i>=4+pieces&&!plume,main=i==4+pieces;
        bool large=half&&style!=10&&!(style==9&&j==0);
        double size=k/4,dx=0,dy=0,spin=0,ground=0,tilt=0;
        double ox=x,oy=y,clock=t;
        BitmapSource img;
        if(wing){
-         img=A.Wing[(int)(r*32)];
+         img=tear&&(i==j||style==10)?A.Torn[family]:A.Wing[family*32+beat];
          ox+=side*k*16;dx=side*(23+22*p);dy=-14-22*q;spin=side*(42+62*p);ground=7;
          size*=.88;
+       }else if(plume){
+         img=A.Loose[family];
+         double edge=style==10?side:sign;
+         ox+=edge*k*21;oy+=k*(q-.5)*18;
+         dx=edge*(32+61*p);dy=-24-58*r;spin=(q-.5)*520;
+         size*=.36+.5*r;ground=2;
        }else if(large){
          img=side<0?A.LeftShell:A.RightShell;
          dx=sign*33+side*(19+24*r);dy=-18-54*q;
@@ -140,7 +150,7 @@ namespace FlyingEggs {
          ground=30*size/k;
        }
        double vx=carry+k*dx*force,vy=k*dy*lift+2*acceleration*delay;
-       double gravity=acceleration*(wing?.53:1);
+       double gravity=acceleration*(plume?.35:wing?.53:1);
        double floor=bottom-ground*k;
        double hit=(Math.Sqrt(vy*vy+4*gravity*Math.Max(0,floor-oy))-vy)/(2*gravity);
        double f=Math.Min(clock,hit),age=clock-hit;
@@ -175,7 +185,7 @@ namespace FlyingEggs {
          spinTime+=.135*(1-Math.Exp(-age*7));
        }
        double alpha=Math.Min(1,(1.95-Math.Max(0,age))/.91);
-       double foreshorten=large||chip?.35+.65*Math.Abs(Math.Cos(spinTime*spin*.009)):1;
+       double foreshorten=large||chip||plume?.35+.65*Math.Abs(Math.Cos(spinTime*spin*.009)):1;
        DrawPiece(g,img,px,py,(wing?side:1)*size*foreshorten,size,spin*spinTime,alpha);
      }
    }

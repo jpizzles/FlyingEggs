@@ -12,7 +12,7 @@ namespace FlyingEggs {
      using(var f=Process.Start(info)){
        byte[] pixels=new byte[860*432*4];
        using(var output=f.StandardInput.BaseStream){
-         for(int j=0;j<5;j++)for(int tick=0;tick<156;tick++){
+         for(int j=0;j<Flight.Visitors.Length;j++)for(int tick=0;tick<156;tick++){
            var v=new DrawingVisual();RenderOptions.SetBitmapScalingMode(v,BitmapScalingMode.NearestNeighbor);
            using(var g=v.RenderOpen()){
              g.DrawRectangle(Brushes.Black,null,new System.Windows.Rect(0,0,860,432));

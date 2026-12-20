@@ -5,13 +5,19 @@ using System.Windows.Media.Imaging;
 
 namespace FlyingEggs {
  internal sealed partial class Flight {
-   internal static void Bird(DrawingContext g,BitmapSource body,double x,double y,double scale,double course,int beat,double pop=0,int shade=0){
+   internal static int WingStyle(int i,long pass){return (int)(((uint)Seed+i*3L+pass*7)%10);}
+   static void FeatherLayer(DrawingContext g,int index,bool far,double x,double y){
+     var bmp=far?A.Far[index]:A.Wing[index];
+     Sprite(g,bmp,x-20+A.OriginX[index]+bmp.PixelWidth*.5,y-150+A.OriginY[index]+bmp.PixelHeight*.5,1);
+   }
+   internal static void Bird(DrawingContext g,BitmapSource body,double x,double y,double scale,double course,int beat,double pop=0,int shade=0,int family=0,int look=0,double time=0){
+     beat+=family*32;
      bool machine=body==A.Machine||body==A.Modern;
      g.PushTransform(new TranslateTransform(x,y));
      g.PushTransform(new ScaleTransform(-course*scale,scale));
      // Far wing below the body layer. The nearer wing crosses the shell.
      g.PushTransform(new ScaleTransform(-.77,.88));
-     Sprite(g,A.Far[beat],machine?102:86,-25,1);
+     FeatherLayer(g,beat,true,machine?35:19,-25);
      g.Pop();
      Sprite(g,body,0,0,1);
      if(machine && pop>0){
@@ -28,11 +34,15 @@ namespace FlyingEggs {
          }
        }
      }
-     Sprite(g,A.Wing[beat],machine?93:79,machine?7:2,1);
+     if(look>=1&&look<=3)Hat(g,look,time);
+     FeatherLayer(g,beat,false,machine?26:look==4||look==5?25:12,machine?7:look==4||look==5?12:2);
      g.Pop();g.Pop();
    }
-   internal static int Beat(double time,int i){
-     return (int)(time*32/(650+Rand(i,0,84)*270)+i*13)%32;
+   internal static readonly int[] Cycle={775,230,730,1180,265,615,212,1120,925,530};
+   internal static int Beat(double time,int i,int family){
+     double turns=time/(Cycle[family]*(.95+.1*Rand(i,0,84)))+i*.403;
+     if(family==3||family==7||family==8)turns-=.087*Math.Sin(turns*2*Math.PI);
+     return (int)(turns*32)%32;
    }
    internal static double StarTime(long pass){return pass*5300+740+Rand(1,pass,98)*2800;}
    static SolidColorBrush Tint(SolidColorBrush brush,double alpha){
@@ -65,7 +75,7 @@ namespace FlyingEggs {
      double u=(t-6200)/1130;
      return u<=0||u>=1?0:4*u*(1-u);
    }
-   static void Distance(DrawingContext g,double w,double h,double time,double unit,Options o){
+   static void Distance(DrawingContext g,double w,double h,double time,double unit,Options o,int season){
      // Spaced layers of smaller eggs and toast move more slowly in the distance.
      int count=Math.Max(0,o.Count-8);
      for(int j=0;j<count;j++){
@@ -76,7 +86,11 @@ namespace FlyingEggs {
        double x=X(w,unit*30,dir,u),y=h*(.06+(j%4+.15+Rand(i,pass,59)*.7)*.22);
        if(o.Angles)y+=h*(u-.5)*(Rand(i,pass,23)-.5)*.24;
        double scale=unit*(.086+.075*Rand(i,pass,39));
-       if(j%2==0)Bird(g,o.Cracked&&(j+pass)%3==0?A.Cracks[(i+pass*5)%12]:A.Whole,x,y,scale,dir,Beat(time,i));
+       if(j%2==0){
+         bool cracked=o.Cracked&&(j+pass)%3==0;
+         int look=Costume(season,i,pass,cracked),family=WingStyle(i,pass);
+         Bird(g,Shell(look,cracked,(int)((i+pass*5)%12)),x,y,scale,dir,Beat(time,i,family),0,0,family,look,time);
+       }
        else Sprite(g,o.Char(j,pass)?A.Charred:A.Slice,x,y,scale);
      }
    }
@@ -91,7 +105,7 @@ namespace FlyingEggs {
      double dir=Dir(13,o.Direction),u=t/13500;
      double x=X(w,45*unit,dir,u),y=h*(.28+.44*Rand(2,pass,89)+(o.Angles?.21*(u-.5):0));
      double pop=Pop(t);
-     Bird(g,Model(o,pass),x,y+unit*1.8*pop,unit*.245,dir,Beat(time,17),pop,o.Char(0,pass)?2:1);
+     Bird(g,Model(o,pass),x,y+unit*1.8*pop,unit*.245,dir,Beat(time,17,WingStyle(17,pass)),pop,o.Char(0,pass)?2:1,WingStyle(17,pass));
    }
  }
 }

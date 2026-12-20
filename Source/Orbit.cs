@@ -170,7 +170,7 @@ namespace FlyingEggs {
    }
  }
  internal sealed partial class Flight {
-   internal static readonly string[] Visitors={"International Space Station","Starlink satellite","Spacewalking astronaut","Tesla Roadster","Frozen astronaut"};
+   internal static readonly string[] Visitors={"International Space Station","Starlink satellite","Spacewalking astronaut","Tesla Roadster","Frozen astronaut","Frankie"};
    static readonly M.Brush[,] Light=MakeLight();
    static M.Brush[,] MakeLight(){
      var colors=new[]{M.Colors.LightSteelBlue,M.Colors.AliceBlue,M.Colors.Wheat};
@@ -199,7 +199,7 @@ namespace FlyingEggs {
        }
      }
    }
-   internal static int GuestIndex(long pass){return (int)((pass*3+(uint)Seed)%5);}
+   internal static int GuestIndex(long pass){return (int)((pass*5+(uint)Seed)%Visitors.Length);}
    static void Signal(M.DrawingContext g,double x,double y,M.SolidColorBrush color,double power){
      if(power<.03)return;
      g.DrawEllipse(Tint(color,power*.12),null,new W.Point(x,y),7,7);
@@ -234,6 +234,13 @@ namespace FlyingEggs {
      double y=preview>=0?h*.5:h*(.22+Rand(9,pass,144)*.43+(t-.5)*.2);
      double angle=id==0?-18+9*t:id==1?19+t*8:id==3?-9+17*t:-17+41*t;
      double sec=t*(preview>=0?5.2:23.5);
+     if(id==5){
+       g.PushTransform(new M.TranslateTransform(x,y));
+       g.PushTransform(new M.RotateTransform(-4+7*t));
+       g.PushTransform(new M.ScaleTransform(scale,scale));
+       Frankie(g,sec);
+       g.Pop();g.Pop();g.Pop();return;
+     }
      var picture=id==2?A.Swimmer[(int)(sec*12)%48]:id==3?A.Wheels[WheelFrame(sec)]:A.Guests[id];
      g.PushTransform(new M.TranslateTransform(x,y));
      g.PushTransform(new M.RotateTransform(angle));

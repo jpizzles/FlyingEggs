@@ -13,7 +13,7 @@ namespace FlyingEggs {
    internal int Chance=30;
    internal bool Cracked=true, Calm, Angles=true, Stars=true, Toasters=true;
    internal int EggSize=100, ToasterSize=100, Count=20, Style=2, ToastMode=2;
-   internal bool Collisions=true,Collect=true,Night=true,Fun=true;
+   internal bool Collisions=true,Collect=true,Night=true,Fun=true,Holidays=true;
    internal bool Char(int i,long pass){return ToastMode==1 || (ToastMode==2 && (i+pass)%3==1);}
    static int Number(string value,int lo,int hi,int fallback){
      int n;return int.TryParse(value,out n)&&n>=lo&&n<=hi?n:fallback;
@@ -25,11 +25,12 @@ namespace FlyingEggs {
        if(File.Exists(FileName)){
          var p=File.ReadAllLines(FileName);
          int n;
-         if((p.Length==7||p.Length==9||p.Length==14||p.Length==15||p.Length==17) && int.TryParse(p[3],out n) && n>=0 && n<3){
+         if((p.Length==7||p.Length==9||p.Length==14||p.Length==15||p.Length==17||p.Length==18) && int.TryParse(p[3],out n) && n>=0 && n<3){
            if(p.Length>=9){o.Stars=p[7]!="0";o.Toasters=p[8]!="0";}
            o.Direction=p[0]=="2"?2:p[0]=="1"?1:0;o.ToastMode=p[1]=="0"?0:2;o.Cracked=p[2]!="0";o.EggSize=o.ToasterSize=n==0?78:n==2?121:100;
            if(p.Length>=14){
-             if(p.Length==17){o.Night=p[15]!="0";o.Fun=p[16]!="0";}
+             if(p.Length==18)o.Holidays=p[17]!="0";
+             if(p.Length>=17){o.Night=p[15]!="0";o.Fun=p[16]!="0";}
              o.Collect=p.Length==14||p[14]!="0";
              o.EggSize=Number(p[9],50,160,100);o.ToasterSize=Number(p[10],50,160,100);
              o.Count=Number(p[11],5,250,20);o.Style=Number(p[12],0,2,2);
@@ -45,7 +46,7 @@ namespace FlyingEggs {
      Directory.CreateDirectory(Path.GetDirectoryName(FileName));
      string temp=FileName+"."+Guid.NewGuid().ToString("N");
      try{
-       File.WriteAllLines(temp,new string[]{Direction.ToString(),ToastMode.ToString(),Cracked?"1":"0","1",Calm?"1":"0",Angles?"1":"0",Chance.ToString(),Stars?"1":"0",Toasters?"1":"0",EggSize.ToString(),ToasterSize.ToString(),Count.ToString(),Style.ToString(),Collisions?"1":"0",Collect?"1":"0",Night?"1":"0",Fun?"1":"0"});
+       File.WriteAllLines(temp,new string[]{Direction.ToString(),ToastMode.ToString(),Cracked?"1":"0","1",Calm?"1":"0",Angles?"1":"0",Chance.ToString(),Stars?"1":"0",Toasters?"1":"0",EggSize.ToString(),ToasterSize.ToString(),Count.ToString(),Style.ToString(),Collisions?"1":"0",Collect?"1":"0",Night?"1":"0",Fun?"1":"0",Holidays?"1":"0"});
        if(File.Exists(FileName))File.Replace(temp,FileName,null);else File.Move(temp,FileName);
      }finally{if(File.Exists(temp))File.Delete(temp);}
    }
@@ -107,7 +108,7 @@ namespace FlyingEggs {
    static double X(double w,double off,double dir,double progress){
      return w/2+dir*(progress-.5)*(w+2*off);
    }
-   internal static void Scene(DrawingContext g,double w,double h,double time, Options o,bool demo=false,int sample=0,Reservoir lake=null,double elapsed=0){
+   internal static void Scene(DrawingContext g,double w,double h,double time, Options o,bool demo=false,int sample=0,Reservoir lake=null,double elapsed=0,int month=0){
      if(w<1||h<1)return;
      g.DrawRectangle(Brushes.Black,null,new Rect(0,0,w,h));
      double baseSize=Math.Min(h/240,w/320)*1.13;
@@ -118,13 +119,15 @@ namespace FlyingEggs {
      double floor=bottom-unit*4;
      if(o.Night)Sky(g,w,h,time);
      if(demo){
-       Pair(g,w,h,time,0,unit,o,true,true,sample,lake,bottom);
+       Pair(g,w,h,time,sample,unit,o,true,true,sample,lake,bottom);
        if(lake!=null)lake.Paint(g);
        return;
      }
+     int season=o.Holidays?(month==0?DateTime.Now.Month:month):0;
+     if(season==10)WitchPass(g,w,h,time);
      if(o.Fun)Orbit(g,w,h,time);
      if(o.Stars)Meteor(g,w,h,time);
-     Distance(g,w,h,time,unit,o);
+     Distance(g,w,h,time,unit,o,season);
      Visitor(g,w,h,time,baseSize*o.ToasterSize/100,o);
      long pass=(long)(time/16000);
      bool collide=o.Collisions&&Encounter(pass,o.Chance);
@@ -146,17 +149,22 @@ namespace FlyingEggs {
        }
        bool cracked=o.Cracked && Cracks(i,c);
        int pattern=(int)((i*7+c*5+((uint)Seed%12))%12);
-       Bird(g,cracked?A.Cracks[pattern]:A.Whole,x,y,scale,dir,Beat(time,i));
+       int look=Costume(season,i,c,cracked);
+       bool green=look>=6;
+       if(look==7)pattern=0;
+       int family=WingStyle(i,c);
+       Bird(g,Shell(look,cracked,pattern),x,y,scale,dir,Beat(time,i,family),0,0,family,look,time);
        if(!cracked)continue;
        double rel=delay+Release(i,c)*crossing/period;
        double t=(age-rel)/1000;
        double lip=Art.Lip[pattern]-56;
-       BitmapSource drop=A.Drips[pattern];
+       BitmapSource drop=green?A.SlimeDrip[pattern]:A.Drips[pattern];
        bool drips=(i+c)%3!=1;
        if(!drips || t<0){
          double growth=drips ? Math.Max(0,1+t/(.6+pattern*.055)) : .08+.075*Math.Sin(time/(215+pattern*24)+i);
          double factor=.43+.55*growth;
          double length=factor*(1+.39*Math.Pow(growth,4));
+         if(green){length*=1.13;factor*=.84;}
          DrawPiece(g,drop,x-dir*lip*scale,y+(Art.LipY(pattern)-72+35*length)*scale,scale*factor,scale*length,0,1);
        }else if(t<3.9){
          double startY=Alt(i,c,(rel-delay)/crossing,o.Angles)*h+(Art.LipY(pattern)-72+73)*scale;
@@ -168,14 +176,20 @@ namespace FlyingEggs {
          if(t<hit){
             double yy=startY+vy*t+a*t*t;
             double stretch=1+.52*Math.Exp(-t*9)*Math.Cos(t*22);
-            DrawPiece(g,A.Bead,xx,yy,scale*.59/Math.Sqrt(stretch),scale*.59*stretch,-dir*6,1);
-            if(t<.14){
-              double amount=1-t/.14;
+            DrawPiece(g,green?A.Slime:A.Bead,xx,yy,scale*.59/Math.Sqrt(stretch),scale*.59*stretch,-dir*6,1);
+            double hang=green?.23:.14;
+            if(t<hang){
+              double amount=1-t/hang;
+              if(green){
+                var thread=new Pen(Tint(Brushes.OliveDrab,amount),scale*3.5*amount);
+                double anchor=y+(Art.LipY(pattern)-72)*scale;
+                g.DrawLine(thread,new Point(x-dir*lip*scale,anchor),new Point(xx,yy));
+              }
               DrawPiece(g,drop,xx,startY-scale*(49-11*amount),scale*.26*amount,scale*.56*amount,0,1);
             }
          }else if(t-hit<1.95){
             double f=t-hit;
-            Land(g,xx,bottom,f,k*.72,dir,c+i,lake);
+            Land(g,xx,bottom,f,k*.72,dir,c+i,lake,green);
          }
        }
      }
@@ -193,7 +207,7 @@ namespace FlyingEggs {
        if(FocusItem==2){Orbit(g,w,h,5200-(FocusUntil-now),Guest);return;}
        bool machine=FocusItem==1;
        double scale=Math.Min(h/440,w/560)*(machine?Opt.ToasterSize:Opt.EggSize)/100;
-       Bird(g,machine?Model(Opt,0):A.Cracks[(int)(ms/850)%12],w*.5,h*.5,scale,Opt.Direction==1?1:-1,Beat(ms,0));
+       Bird(g,machine?Model(Opt,0):A.Cracks[(int)(ms/850)%12],w*.5,h*.5,scale,Opt.Direction==1?1:-1,Beat(ms,0,(int)(ms/850)%10),0,0,(int)(ms/850)%10);
        return;
      }
      bool demo=now<DemoUntil;
