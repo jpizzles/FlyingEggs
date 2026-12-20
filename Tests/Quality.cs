@@ -34,6 +34,68 @@ namespace FlyingEggs {
     using(var g=layer.RenderOpen())Flight.Orbit(g,480,200,ms,id,season);
     var b=new RenderTargetBitmap(480,200,96,96,PixelFormats.Pbgra32);b.Render(layer);return b;
   }
+  static int Opaque(BitmapSource frame){
+    int count=0;foreach(int pixel in Pix(frame))if(pixel!=0)count++;
+    return count;
+  }
+  static void AutumnChecks(){
+    var pool=new Reservoir();int pops=0,visits=0;
+    pool.Sound=delegate{pops++;};
+    bool visible=false;
+    for(int tick=0;tick<=6000;tick++){
+      var stage=new DrawingVisual();
+      using(var g=stage.RenderOpen()){
+        pool.Begin(5120,2160,tick*100,true,true);
+        if(tick%50==0&&tick<6000)pool.Land(tick%5120,.01,1);
+        pool.Paint(g);
+      }
+      if(pool.Running&&!visible)visits++;
+      visible=pool.Running;
+      Check(pool.Peak<=108,"green pool cap");
+      if(tick==5900)Check(pool.Peak>94,"green pool nearly full");
+    }
+    Check(pops==(Reservoir.PopTime(103)<=599.9?104:103)&&visits==4&&pool.Peak==0&&pool.Level==0,"ten-minute swamp cycle");
+    Console.WriteLine("Ten minutes of slime, "+pops+" sizzles, "+visits+" crawler visits, 5% cap and reset passed.");
+    double stamp=1000*(Reservoir.Emerge(2)+1.44);
+    for(int mode=0;mode<5;mode++){
+      var lake=new Reservoir();lake.Begin(800,450,0,true);lake.Land(320,0,1);
+      lake.Begin(800,450,stamp-1200,true);lake.Land(400,0,1);
+      var o=new Options{Fun=mode!=1,Holidays=mode!=2,Collect=mode!=3};
+      var v=new DrawingVisual();
+      using(var g=v.RenderOpen())Flight.Scene(g,800,450,1240,o,false,0,lake,stamp,mode==4?12:10);
+      Check(lake.Running==(mode==0),"October visitor gate");
+      var b=new RenderTargetBitmap(800,450,96,96,PixelFormats.Pbgra32);b.Render(v);
+      int[] px=Pix(b);int green=0,gold=0;
+      for(int i=px.Length-800;i<px.Length;i++){
+        if(((px[i]>>8)&255)>((px[i]>>16)&255))green++;else if((px[i]&0xff0000)!=0)gold++;
+      }
+      if(mode==3)Check(lake.Peak==0,"collection switch");
+      else Check(mode<2?green>780:gold>780,"October and ordinary shoreline");
+    }
+    foreach(double duration in new[]{5.2,23.5}){
+      double prev=0,min=0,max=0;
+      for(int tick=0;tick<=300;tick++){
+        double t=duration*tick/300;
+        double n=Flight.Eaten(t,duration);
+        Check(n>=prev&&n<=1,"bites only shorten food");prev=n;
+        min=Math.Min(min,Flight.Wag(t));max=Math.Max(max,Flight.Wag(t));
+      }
+      Check(prev==1&&max-min>65,"last bite and wag");
+    }
+    Check(Opaque(VisitFrame(7,0,3500))>4000,"Enterprise levels");
+    Check(Opaque(VisitFrame(7,0,4420))>0,"warp wake");
+    Check(Opaque(VisitFrame(7,0,4870))==0,"clear after warp");
+    long ship=0;while(Flight.GuestIndex(ship)!=7)ship++;
+    foreach(double t in new[]{.34,.7,.765,.83}){
+      var stage=new DrawingVisual();
+      using(var g=stage.RenderOpen())Flight.Orbit(g,5120,2160,Flight.Arrival(ship)+23500*t);
+      Check(stage.ContentBounds.IsEmpty==(t>.8),"live warp");
+    }
+    var audio=Fizzle.Wave();int peak=0;
+    for(int i=44;i<audio.Length;i+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(audio,i)));
+    Check(audio.Length==28268&&BitConverter.ToInt32(audio,24)==22050&&peak>800&&peak<4500,"quiet PCM sizzle");
+    Console.WriteLine("Slime gates, seasonal meals, bite progress, wag, warp, PCM peak "+peak+" passed.");
+  }
   static void HolidayChecks(){
     var art=Flight.A;
     for(int i=0;i<64;i++){
@@ -60,12 +122,12 @@ namespace FlyingEggs {
       var plain=VisitFrame(id,0,1470);
       Check(Equal(plain,VisitFrame(id,6,1470)),"ordinary orbit");
       foreach(int month in new[]{10,12}){
-        Check(Equal(plain,VisitFrame(id,month,1470))==(id!=0&&id!=2),"seasonal visitors");
+        Check(Equal(plain,VisitFrame(id,month,1470))==(id!=0&&id!=2&&id!=5),"seasonal visitors");
       }
     }
     for(int slot=0;slot<8;slot++){
       int id=Flight.GuestIndex(slot);
-      if(id!=0&&id!=2)continue;
+      if(id!=0&&id!=2&&id!=5)continue;
       var opt=new Options{Holidays=false};
       double ms=Flight.Arrival(slot)+10800;
       Check(Equal(DateShot(ms,opt,10),DateShot(ms,opt,12)),"flight holiday opt-out");
@@ -121,6 +183,9 @@ namespace FlyingEggs {
       var scroll=(ScrollViewer)((DockPanel)p.Box.Content).Children[2];
       Console.WriteLine("Dialog overflow "+scroll.ScrollableHeight);
       Check(scroll.ScrollableHeight<=1||p.Box.MaxHeight<926,"dialog needs scrolling");
+      Check(!p.Values.Sizzle,"silent default");
+      Click(p.Item<Button>("Pool"));Check(p.Preview.FocusItem==4,"slime preview");
+      p.Item<CheckBox>("Sizzle").IsChecked=true;
       p.Item<RadioButton>("Dir2").IsChecked=true;p.Item<Slider>("EggSize").Value=137;p.Item<Slider>("ToasterSize").Value=74;p.Item<Slider>("Count").Value=46;
       p.Item<RadioButton>("Toast0").IsChecked=true;p.Item<RadioButton>("Style1").IsChecked=true;
       p.Item<CheckBox>("Stars").IsChecked=false;p.Item<CheckBox>("Toasters").IsChecked=false;
@@ -137,11 +202,16 @@ namespace FlyingEggs {
       for(int j=1;j<=11;j++){Click(p.Item<Button>("Demo"));Check(p.Preview.Example==j%11,"preview order");}
       Click(p.Item<Button>("Save"));
       Options saved=Options.Read();
+      Check(saved.Sizzle&&!p.Item<CheckBox>("Sizzle").IsEnabled,"sizzle preference and gate");
+      string[] stored=File.ReadAllLines(Options.FileName);
+      File.WriteAllLines(Options.FileName,new ArraySegment<string>(stored,0,18));
+      Check(!Options.Read().Holidays&&!Options.Read().Sizzle,"legacy holiday preferences");
+      saved.Save();
       Check(!saved.Holidays&&!saved.Fun&&!saved.Night&&!saved.Collect&&saved.Direction==2 && saved.EggSize==137&&saved.ToasterSize==74&&saved.Count==46&&!saved.Stars&&!saved.Toasters&&!saved.Collisions&&saved.Style==1 && !saved.Cracked && !saved.Angles && saved.ToastMode==0 && saved.Calm && saved.Chance==77,"save and reopen");
       var q=new Preferences(saved);
       q.Box.WindowStartupLocation=WindowStartupLocation.Manual;q.Box.Left=-24000;q.Box.Top=-24000;q.Box.ShowInTaskbar=false;q.Box.ShowActivated=false;q.Box.Show();Pump();
       Click(q.Item<Button>("Reset"));
-      Check(q.Values.Holidays&&q.Values.Night&&q.Values.Fun&&q.Values.Collect&&q.Values.Angles&&q.Values.Chance==30&&q.Values.ToastMode==2&&q.Values.Collisions&&q.Values.Toasters&&q.Values.Stars&&q.Values.Cracked&&!q.Values.Calm&&q.Values.Direction==0&&q.Values.EggSize==100&&q.Values.ToasterSize==100,"reset");
+      Check(!q.Values.Sizzle&&q.Values.Holidays&&q.Values.Night&&q.Values.Fun&&q.Values.Collect&&q.Values.Angles&&q.Values.Chance==30&&q.Values.ToastMode==2&&q.Values.Collisions&&q.Values.Toasters&&q.Values.Stars&&q.Values.Cracked&&!q.Values.Calm&&q.Values.Direction==0&&q.Values.EggSize==100&&q.Values.ToasterSize==100,"reset");
       q.Box.Close();Check(Options.Read().Chance==77,"cancel");
       for(int i=0;i<3;i++)for(int j=0;j<3;j++)for(int mask=0;mask<16;mask++){
         var v=new Options{Direction=i,Style=j,ToastMode=(mask%3),Calm=(mask&1)>0,Angles=(mask&2)>0,Toasters=(mask&4)>0,Cracked=(mask&8)>0,Chance=(i*23+j*11+mask)%101};
@@ -190,7 +260,7 @@ namespace FlyingEggs {
       for(int a=1;a<8;a++)Check(seen[a]>0&&seen[a]<780,"seasonal variety");
       Check(Flight.Cycle[1]*4<Flight.Cycle[3]&&Flight.Cycle[6]*4<Flight.Cycle[7],"small wings beat faster");
       Check(!Equal(Flight.A.Slime,Flight.A.Bead)&&!Equal(Flight.A.SlimeSpread[22],Flight.A.Spread[22]),"green yolk splash");
-      HolidayChecks();EventChecks();
+      HolidayChecks();EventChecks();AutumnChecks();
       int witchFrames=0;
       for(int tick=0;tick<115;tick++){
         var frame=new DrawingVisual();

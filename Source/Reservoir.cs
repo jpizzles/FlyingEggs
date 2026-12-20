@@ -5,17 +5,18 @@ using System.Windows.Media;
 namespace FlyingEggs {
  // Each screen keeps its own small shoreline. Real elapsed time keeps the
  // ten-minute cycle independent of monitor refresh rate and flight speed.
- internal sealed class Reservoir {
+ internal sealed partial class Reservoir {
    const int N=144;
    readonly double[] hits=new double[N+1];
    readonly Point[] lip=new Point[N+1];
    internal double Level,Peak;
    double width,height,now,start=-1,last,fade,phase,previous;
-   bool active;
-   internal void Begin(double w,double h,double ms,bool enabled){
+   bool active,slime,fun;
+   internal void Begin(double w,double h,double ms,bool enabled,bool october=false,bool visitors=true){
+     slime=october;fun=visitors;Running=false;
      active=enabled;width=w;height=h;now=ms;Level=Peak=0;
      if(!enabled||ms<previous||start>=0&&ms-start>=600000){
-       Array.Clear(hits,0,hits.Length);start=-1;
+       Array.Clear(hits,0,hits.Length);start=-1;sounded=-1;
      }
      double dt=Math.Max(0,ms-previous);previous=ms;
      if(start<0)return;
@@ -43,6 +44,7 @@ namespace FlyingEggs {
    static readonly double[] depths={1,.94,.76,.40,.11};
    internal void Paint(DrawingContext g){
      if(!active||start<0||fade<=0)return;
+     var palette=slime?bile:syrup;
      double s=now*.001,cap=height*.05;
      for(int i=0;i<=N;i++){
        double wave=.23*Math.Sin(i*.38+s*1.2)+.10*Math.Cos(i*.85-s*2.6);
@@ -58,7 +60,12 @@ namespace FlyingEggs {
          for(int i=0;i<=N;i++)path.LineTo(new Point(lip[i].X,height-(height-lip[i].Y)*depths[band]),true,false);
          path.LineTo(new Point(width,height),true,false);
        }
-       shape.Freeze();g.DrawGeometry(syrup[band],null,shape);
+       shape.Freeze();g.DrawGeometry(palette[band],null,shape);
+     }
+     if(slime){
+       g.PushOpacity(fade);
+       Swamp(g);
+       g.Pop();
      }
      if(Level<3)return;
      for(int i=0;i<23;i++){
@@ -69,12 +76,12 @@ namespace FlyingEggs {
        double r=Level*(.035+.043*Math.Sin(Math.PI*q));
        double cy=height-Level*(.18+.61*q);
        if(cy-r>y){
-         g.DrawEllipse(syrup[3],null,new Point(x,cy),r,r);
-         g.DrawEllipse(syrup[1],null,new Point(x,cy+r*.18),r*.77,r*.7);
-         g.DrawEllipse(Brushes.LemonChiffon,null,new Point(x-r*.3,cy-r*.29),r*.34,r*.21);
+         g.DrawEllipse(palette[3],null,new Point(x,cy),r,r);
+         g.DrawEllipse(palette[1],null,new Point(x,cy+r*.18),r*.77,r*.7);
+         g.DrawEllipse(slime?glint:Brushes.LemonChiffon,null,new Point(x-r*.3,cy-r*.29),r*.34,r*.21);
        }
        double shine=Level*(.05+.05*Math.Cos(i+s*2.3));
-       if(shine>.65&&y+Level*.09<height&&y+Level*.09-shine*.25>=height-cap)g.DrawEllipse(Brushes.LightYellow,null,new Point(x,y+Level*.09),shine*6,shine*.25);
+       if(shine>.65&&y+Level*.09<height&&y+Level*.09-shine*.25>=height-cap)g.DrawEllipse(slime?glint:Brushes.LightYellow,null,new Point(x,y+Level*.09),shine*6,shine*.25);
      }
    }
  }

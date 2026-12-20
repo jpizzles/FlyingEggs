@@ -424,14 +424,36 @@ namespace FlyingEggs {
        angle=-6+10*t;
 
      }
+     double jump=-1;
+     if(id==7){
+       // Level the hull, hold briefly, then accelerate on its new heading.
+       if(preview>=0)dir=-1;
+       double align=Math.Max(0,Math.Min(1,(t-.49)/.18));
+       align=align*align*(3-2*align);
+       angle=(preview>=0?-1:dir)*(-14+34*t+3*Math.Sin(9*t))*(1-align);
+       jump=(t-.76)*(preview>=0?5.2:23.5);
+       double glide=Math.Min(.69,t);
+       if(preview>=0)x=w*(.61-.23*glide);
+       else{
+         x=w*.5+dir*(glide-.5)*(w+scale*430);
+         y=h*(.22+Rand(9,pass,144)*.43+(glide-.5)*.2);
+       }
+       if(jump>=.82)return;
+       if(jump>0)x+=dir*(w*.71+scale*230)*Math.Pow(Math.Min(1,jump/.4),3);
+     }
      bool bent=false;
      if(field!=null&&field.Bend(g,300,pass,x,y,out bent))return;
      if(id==5){
+       if(preview>=0)g.PushClip(new M.RectangleGeometry(new W.Rect(0,0,w,h)));
        g.PushTransform(new M.TranslateTransform(x,y));
        g.PushTransform(new M.RotateTransform(-4+7*t));
        g.PushTransform(new M.ScaleTransform(scale,scale));
-       Frankie(g,sec);
-       g.Pop();g.Pop();g.Pop();if(bent)g.Pop();return;
+       if(season==12){
+         g.PushTransform(new M.TranslateTransform(0,21));g.PushTransform(new M.ScaleTransform(.82,.82));
+       }
+       Frankie(g,sec,season,preview>=0?5.2:23.5);
+       if(season==12){g.Pop();g.Pop();}
+       g.Pop();g.Pop();g.Pop();if(preview>=0)g.Pop();if(bent)g.Pop();return;
      }
      var picture=id==2?A.Swimmer[(int)(sec*12)%48]:id==3?A.Wheels[WheelFrame(sec)]:A.Guests[id];
      g.PushTransform(new M.TranslateTransform(x,y));
@@ -446,6 +468,11 @@ namespace FlyingEggs {
          ctx.LineTo(new W.Point(-180,-1),false,false);ctx.LineTo(new W.Point(-180,31),false,false);
        }
        g.DrawGeometry(beam,null,cone);
+     }
+     if(id==7&&jump>-.38){
+       double distance=jump<=0?0:(w*.71/scale+230)*Math.Pow(Math.Min(1,jump/.4),3);
+       Warp(g,jump,distance);
+       if(jump>=.4){g.Pop();g.Pop();g.Pop();if(bent)g.Pop();return;}
      }
      Sprite(g,picture,0,0,1,preview<0?.79:1);
      if(id>=6)Beacons(g,id,sec);

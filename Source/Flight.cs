@@ -13,7 +13,7 @@ namespace FlyingEggs {
    internal int Chance=30;
    internal bool Cracked=true, Calm, Angles=true, Stars=true, Toasters=true;
    internal int EggSize=100, ToasterSize=100, Count=20, Style=2, ToastMode=2;
-   internal bool Collisions=true,Collect=true,Night=true,Fun=true,Holidays=true;
+   internal bool Collisions=true,Collect=true,Night=true,Fun=true,Holidays=true,Sizzle;
    internal bool Char(int i,long pass){return ToastMode==1 || (ToastMode==2 && (i+pass)%3==1);}
    static int Number(string value,int lo,int hi,int fallback){
      int n;return int.TryParse(value,out n)&&n>=lo&&n<=hi?n:fallback;
@@ -25,11 +25,12 @@ namespace FlyingEggs {
        if(File.Exists(FileName)){
          var p=File.ReadAllLines(FileName);
          int n;
-         if((p.Length==7||p.Length==9||p.Length==14||p.Length==15||p.Length==17||p.Length==18) && int.TryParse(p[3],out n) && n>=0 && n<3){
+         if((p.Length==7||p.Length==9||p.Length==14||p.Length==15||p.Length==17||p.Length==18||p.Length==19) && int.TryParse(p[3],out n) && n>=0 && n<3){
            if(p.Length>=9){o.Stars=p[7]!="0";o.Toasters=p[8]!="0";}
            o.Direction=p[0]=="2"?2:p[0]=="1"?1:0;o.ToastMode=p[1]=="0"?0:2;o.Cracked=p[2]!="0";o.EggSize=o.ToasterSize=n==0?78:n==2?121:100;
            if(p.Length>=14){
-             if(p.Length==18)o.Holidays=p[17]!="0";
+             if(p.Length==19)o.Sizzle=p[18]=="1";
+             if(p.Length>=18)o.Holidays=p[17]!="0";
              if(p.Length>=17){o.Night=p[15]!="0";o.Fun=p[16]!="0";}
              o.Collect=p.Length==14||p[14]!="0";
              o.EggSize=Number(p[9],50,160,100);o.ToasterSize=Number(p[10],50,160,100);
@@ -46,7 +47,7 @@ namespace FlyingEggs {
      Directory.CreateDirectory(Path.GetDirectoryName(FileName));
      string temp=FileName+"."+Guid.NewGuid().ToString("N");
      try{
-       File.WriteAllLines(temp,new string[]{Direction.ToString(),ToastMode.ToString(),Cracked?"1":"0","1",Calm?"1":"0",Angles?"1":"0",Chance.ToString(),Stars?"1":"0",Toasters?"1":"0",EggSize.ToString(),ToasterSize.ToString(),Count.ToString(),Style.ToString(),Collisions?"1":"0",Collect?"1":"0",Night?"1":"0",Fun?"1":"0",Holidays?"1":"0"});
+       File.WriteAllLines(temp,new string[]{Direction.ToString(),ToastMode.ToString(),Cracked?"1":"0","1",Calm?"1":"0",Angles?"1":"0",Chance.ToString(),Stars?"1":"0",Toasters?"1":"0",EggSize.ToString(),ToasterSize.ToString(),Count.ToString(),Style.ToString(),Collisions?"1":"0",Collect?"1":"0",Night?"1":"0",Fun?"1":"0",Holidays?"1":"0",Sizzle?"1":"0"});
        if(File.Exists(FileName))File.Replace(temp,FileName,null);else File.Move(temp,FileName);
      }finally{if(File.Exists(temp))File.Delete(temp);}
    }
@@ -68,6 +69,7 @@ namespace FlyingEggs {
    DispatcherTimer tick;
    double previous,ms;
    internal Flight(Options opt,bool small,double offset){
+     if(!small)pool.Sound=delegate{if(Opt.Sizzle)Fizzle.Play();};
      Offset=offset;Opt=opt;ClipToBounds=true;Focusable=false;
      RenderOptions.SetBitmapScalingMode(this,BitmapScalingMode.NearestNeighbor);
      tick=new DispatcherTimer(DispatcherPriority.Render);
@@ -89,7 +91,7 @@ namespace FlyingEggs {
    internal static int Release(int i,long crossing){return (int)(Duration(i)*(38+(i*7+crossing*11)%19)/100);}
    internal static bool Cracks(int i,long c){return i!=2 && i!=6 && (i+3*c)%5<=1;}
    internal static int Seed=Guid.NewGuid().GetHashCode();
-   static double Rand(int i,long c,int salt){
+   internal static double Rand(int i,long c,int salt){
      unchecked {
        uint v=(uint)(Seed+salt*1597334677+i*374761393+c*668265263);
        v=(v^(v>>13))*1274126177;return (v^(v>>16))/4294967296.0;
@@ -114,7 +116,8 @@ namespace FlyingEggs {
      double baseSize=Math.Min(h/240,w/320)*1.13;
      double unit=baseSize*o.EggSize/100;
      double off=unit*42;
-     if(lake!=null)lake.Begin(w,h,elapsed,o.Collect);
+     int season=o.Holidays?(month==0?DateTime.Now.Month:month):0;
+     if(lake!=null)lake.Begin(w,h,elapsed,o.Collect,season==10,o.Fun);
      double bottom=h-(lake==null?0:lake.Level);
      double floor=bottom-unit*4;
      if(demo||!o.Fun)field=null;
@@ -126,7 +129,6 @@ namespace FlyingEggs {
        if(lake!=null)lake.Paint(g);
        return;
      }
-     int season=o.Holidays?(month==0?DateTime.Now.Month:month):0;
      if(season==10)WitchPass(g,w,h,time,field);
      if(o.Fun)Orbit(g,w,h,time,-1,season,field,lake,bottom);
      if(o.Stars)Meteor(g,w,h,time,field);
@@ -210,6 +212,7 @@ namespace FlyingEggs {
      if(now<FocusUntil){
        double w=ActualWidth,h=ActualHeight;
        g.DrawRectangle(Brushes.Black,null,new Rect(0,0,w,h));
+       if(FocusItem==4){SlimeExample(g,w,h,6500-(FocusUntil-now));return;}
        if(FocusItem==3){HoleExample(g,w,h,11600-(FocusUntil-now),exampleHole,Opt);return;}
        if(Opt.Night)Sky(g,w,h,ms);
        if(FocusItem==2){Orbit(g,w,h,5200-(FocusUntil-now),Guest,Opt.Holidays?DateTime.Now.Month:0);return;}

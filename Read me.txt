@@ -1,9 +1,9 @@
-FLYING EGGS    |    Windows 11 x64    |    1.1.1
+FLYING EGGS    |    Windows 11 x64    |    1.1.2
 
 Try it first
 
 1. Extract the entire ZIP.
-2. Open Settings.cmd. Drag the size sliders to see the egg or toaster up close. Click Preview crash repeatedly to step through all 11 impacts. Preview visitor shows each of the eight visitors. Select Black hole for a close look at the pull.
+2. Open Settings.cmd. Drag the size sliders to see the egg or toaster up close. Click Preview crash repeatedly to step through all 11 impacts. Preview visitor shows each of the eight visitors. Select Black hole for a close look at the pull. Preview October slime shows the bubbling pool and its visitor any time of year.
 3. Choose Full screen to try it on all connected displays. Move the mouse or press Escape to return. Select Save to keep your settings.
 
 Make it your screen saver
@@ -21,10 +21,12 @@ Make it yours
 - Cracks and collisions — Twelve different fractures leak yolk. Collisions are independent of cracked eggs. At 30% a pair crashes about once every 53 seconds at normal speed. Set the chance to zero or turn off egg collisions for a peaceful flight.
 - Collect yolk — Splashes feed a gently moving pool that stays within the bottom 5% of each display. It clears ten minutes after the first splash. Turn collection off to keep just the individual splashes.
 - Night sky — Switch twinkling stars, shooting stars and background visitors on or off separately. Turn all three off for a plain sky.
-- Background fun — One visitor passes every three to six minutes at normal speed. Watch for the station’s blinking lights, a glint on a Starlink panel, a waving astronaut, a red Tesla Roadster with spinning wheels and flashing headlights, a frozen astronaut drifting apart from a loose helmet, Frankie tugging on a strip of bacon, the Enterprise or the Death Star. The Death Star brings a target egg, charges its beam and fires. Turn off Background fun to skip visitors and black holes.
+- Background fun — One visitor passes every three to six minutes at normal speed. Watch for the station’s blinking lights, a glint on a Starlink panel, a waving astronaut, a red Tesla Roadster with spinning wheels and flashing headlights, a frozen astronaut drifting apart from a loose helmet, Frankie wagging her tail and eating bacon, the Enterprise or the Death Star. The Enterprise levels out before jumping to warp. The Death Star brings a target egg, charges its beam and fires. Turn off Background fun to skip visitors and black holes.
 - Black holes — At irregular intervals, a small patch of the sky pulls nearby objects into a spiral. Captured eggs crack and spill yolk into the disk. Objects beyond its reach keep flying.
 - Holidays — In December, a few eggs wear bobbing Santa hats, striped elf hats or knit caps. October brings stitched monsters, mummies and a witch on a broom. Leave Cracked eggs on for rotten shells and sticky green yolk. Turn Holidays off to skip both seasons. The calendar uses your local date. With Background fun on, look for red and green lights and a Santa hat in December. In October, a masked astronaut passes a leaking station with creatures in the hatches and drifting cartoon body parts.
+- October slime — With Holidays and Collect yolk on, the pool turns green. Bubbles swell and burst in little showers of steam. Turn on October sizzle sound for a soft hiss at each burst. Sound starts off. With Background fun on, a three-eyed crawler sometimes climbs out and runs away.
+- Frankie — She eats her strip of bacon one bite at a time, dropping crumbs as she goes. With Holidays on, she wears a Santa hat in December. In October she slurps up a wriggling space critter that drips steaming slime.
 
-FlyingEggs.mp4 shows the flight. Crashes.mp4 shows the 11 crashes. Visitors.mp4 shows eight visitors followed by the black hole. Wings.mp4 compares all ten styles and both holidays.
+FlyingEggs.mp4 shows the flight. Crashes.mp4 shows the 11 crashes. Visitors.mp4 shows eight visitors followed by the black hole. Wings.mp4 compares all ten styles and both holidays. October.mp4 shows the slime with sound, Frankie and the warp jump.
 
 Your saved settings and installed copy live in %LOCALAPPDATA%\Flying Eggs.

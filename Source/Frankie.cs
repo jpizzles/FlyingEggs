@@ -77,19 +77,76 @@ namespace FlyingEggs {
    }
  }
  internal sealed partial class Flight {
-   internal static void Frankie(M.DrawingContext g,double t){
-     double tug=Math.Pow(.5+.5*Math.Cos(t*2.47),6),bite=.5+.5*Math.Cos(13.6*t+.6*Math.Sin(t*6));
-     double angle=8*tug+2*bite;
-     g.PushTransform(new M.RotateTransform(Math.Sin(7*t)*11,88,-29));
+   static double Chew(double phase){
+     double u=Math.Min(1,Math.Max(0,(phase-Math.Floor(phase)-.32)/.36));
+     return Math.Floor(phase)+u*u*(3-2*u);
+   }
+   internal static double Eaten(double t,double duration){
+     double p=Math.Max(0,t-duration*.09)*2.15;
+     return Math.Min(1,Chew(p)/Math.Floor(duration*.79*2.15));
+   }
+   internal static double Wag(double t){return 33*Math.Sin(14.4*t+.52*Math.Sin(4*t))+7*Math.Sin(6*t);}
+   internal static void Frankie(M.DrawingContext g,double t,int season,double duration){
+     bool green=season==10;
+     double phase=(t-duration*.09)*2.15;
+     double open=.5-.5*Math.Cos(2*Math.PI*(phase-.02));
+     double tug=Math.Pow(.5+.5*Math.Sin(phase*2.4),3);
+     double eaten=Eaten(t,duration);
+     if(eaten>=1)open*=Math.Max(.08,(.94-t/duration)*16);
+     double x=-56+5*tug-4*open,y=29-7*tug-4*open;
+     g.PushTransform(new M.RotateTransform(Wag(t),88,-21));
      Sprite(g,A.Tail,110,-48,1);g.Pop();
-     Sprite(g,A.Back,52,0,1);
-     double x=-55+7*tug,y=37-12*tug-3*bite;
-     Sprite(g,A.Jaw,x,y+8+5*bite,1);
-     g.PushTransform(new M.RotateTransform(angle,24,42));
-     Sprite(g,A.Bacon,-36,42,1);g.Pop();
-     g.PushTransform(new M.RotateTransform(-6+13*tug+2*Math.Sin(5*t),x,y));
-     Sprite(g,A.Head,x+15,y-39,1);g.Pop();
-     Sprite(g,A.Paw,36,46-1.6*bite,1);
+     Sprite(g,A.Back,52,Math.Sin(t*5)*1.15,1);
+     Sprite(g,A.Jaw,x,y+5+14*open,1);
+     if(eaten<1){
+       // Advance fresh strip into the mouth during the closing stroke.
+       g.PushTransform(new M.TranslateTransform(x,y+4+5*open));
+       g.PushTransform(new M.RotateTransform(9+tug*4-open*3));
+       double length=166*(1-eaten);
+       g.PushClip(new M.RectangleGeometry(new System.Windows.Rect(-12,-60,length+12,120)));
+       if(green){
+         g.PushTransform(new M.ScaleTransform(-1,1));
+         Sprite(g,Art.Brood.Value[(int)(t*23)%16],82-length,5,.97);
+         g.Pop();
+       }else{
+         Sprite(g,A.Bacon,length-89,0,.89);
+       }
+       g.Pop();g.Pop();g.Pop();
+     }
+     g.PushTransform(new M.RotateTransform(-5+10*tug+2*Math.Sin(5*t),x,y));
+     Sprite(g,A.Head,x+12,y-39,1);
+     if(season==12){
+       g.PushTransform(new M.TranslateTransform(x+12,y-42));
+       g.PushTransform(new M.ScaleTransform(1.27,1.27));
+       Hat(g,1,t*1000);
+       g.Pop();g.Pop();
+     }
+     g.Pop();
+     Sprite(g,A.Paw,37-22*eaten,46-3*open,1);
+     // The bite happens at the jaw. Release each fragment once, then
+     // leave it on a ballistic path independent of subsequent head motion.
+     for(int n=(int)Math.Floor(phase-.63);n>=0&&n>phase-4;n--){
+       double bite=duration*.09+(n+.63)/2.15;
+       if(Eaten(bite-.12,duration)>=1)continue;
+       double age=t-bite;
+       if(green)Reservoir.Hiss(g,-61,46,.81,age);
+       for(int i=0;i<4;i++){
+         double a=age-i*.026;
+         if(a<0||a>1.12)continue;
+         double px=-64+(-43+Rand(i,n,701)*93)*a,py=41+(Rand(i,n,702)*60-35)*a+270*a*a;
+         double r=1.5+Rand(i,n,703)*2.2;
+         if(green){
+           g.DrawEllipse(M.Brushes.YellowGreen,null,new System.Windows.Point(px,py),r,r*1.7);
+           g.DrawEllipse(M.Brushes.GreenYellow,null,new System.Windows.Point(px-r*.21,py-r*.4),r*.6,r*.7);
+           if(i==1||i==3)Reservoir.Hiss(g,px,py,.61,a);
+         }else{
+           g.PushTransform(new M.RotateTransform(a*440+i*34,px,py));
+           g.DrawRectangle(M.Brushes.Firebrick,null,new System.Windows.Rect(px-r,py-r*.74,2*r,r*1.5));
+           g.DrawRectangle(i==2?M.Brushes.Bisque:M.Brushes.Coral,null,new System.Windows.Rect(px-r,py-r*.74,r*1.5,r*.61));
+           g.Pop();
+         }
+       }
+     }
    }
  }
 }

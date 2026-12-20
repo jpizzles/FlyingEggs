@@ -19,7 +19,7 @@ namespace FlyingEggs {
    static double Noise(int x,int y){
      unchecked {uint a=(uint)(x*374761393+y*668265263);a=(a^(a>>13))*1274126177;return ((a^(a>>16))&65535)/65535.0;}
    }
-   static BitmapSource Pixels(int w,int h,Func<int,int,int> color,Action<Graphics> paint){
+   static BitmapSource Pixels(int w,int h,Func<int,int,int> color,Action<Graphics> paint,bool translucent=false){
      using(var bm=new Bitmap(w,h,PixelFormat.Format32bppArgb)){
        if(color!=null){
          var d=bm.LockBits(new Rectangle(0,0,w,h),ImageLockMode.WriteOnly,PixelFormat.Format32bppArgb);
@@ -29,7 +29,7 @@ namespace FlyingEggs {
        }
        if(paint!=null)using(Graphics g=Graphics.FromImage(bm)){g.SmoothingMode=SmoothingMode.None;g.PixelOffsetMode=PixelOffsetMode.Half;paint(g);}
        var data=bm.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
-       var src=BitmapSource.Create(w,h,96,96,System.Windows.Media.PixelFormats.Pbgra32,null,data.Scan0,h*data.Stride,data.Stride);
+       var src=BitmapSource.Create(w,h,96,96,translucent?System.Windows.Media.PixelFormats.Bgra32:System.Windows.Media.PixelFormats.Pbgra32,null,data.Scan0,h*data.Stride,data.Stride);
        bm.UnlockBits(data);src.Freeze();return src;
      }
    }

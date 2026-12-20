@@ -86,6 +86,31 @@ namespace FlyingEggs {
        for(int j=0;j<2;j++)Signal(g,-13+j*29,-54+j*17,M.Brushes.OrangeRed,.55+.38*Math.Sin(7*sec+j));
      }
    }
+   static void Warp(M.DrawingContext g,double t,double distance){
+     double power=Math.Min(1,1+t/.38)*Math.Min(1,(.82-t)/.45);
+     if(power<=0)return;
+     g.PushOpacity(power);
+     // Two nacelle trails anchored at the point of departure.
+     for(int j=0;j<2;j++){
+       double x=108+j*29,y=-52+j*17;
+       double length=25+distance+power*45;
+       double front=x;
+       if(t>.4){front+=(distance+52)*(t-.4)/.42;length=Math.Max(1,25+distance+power*45-(front-x));}
+       var beam=new M.LinearGradientBrush(M.Colors.DeepSkyBlue,M.Color.FromArgb(0,32,71,240),0);
+       g.DrawRectangle(beam,null,new System.Windows.Rect(front,y-5,length,10));
+       g.DrawRectangle(M.Brushes.LightCyan,null,new System.Windows.Rect(front,y-1,length*.85,2));
+       if(t<.4)Signal(g,x,y,M.Brushes.Cyan,power);
+     }
+     if(t>0){
+       double size=Math.Pow(Math.Sin(t/.82*Math.PI),2);
+       g.PushTransform(new M.TranslateTransform(distance-25,-35));
+       g.DrawEllipse(M.Brushes.Cyan,null,new P(0,0),7*size,7*size);
+       g.DrawEllipse(M.Brushes.White,null,new P(0,0),2*size,55*size);
+       g.DrawEllipse(M.Brushes.White,null,new P(0,0),100*size,1.8*size);
+       g.Pop();
+     }
+     g.Pop();
+   }
    static void Laser(M.DrawingContext g,P a,P b,double scale,double power){
      g.DrawLine(new M.Pen(Tint(M.Brushes.Lime,.22*power),scale*12),a,b);
      g.DrawLine(new M.Pen(Tint(M.Brushes.Lime,.92*power),scale*5),a,b);

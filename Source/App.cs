@@ -16,7 +16,7 @@ using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Flying Eggs")]
 [assembly: AssemblyProduct("Flying Eggs")]
 [assembly: AssemblyDescription("Flying Eggs")]
-[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.1.2.0")]
 namespace FlyingEggs {
  internal sealed class Preferences {
    internal Window Box;
@@ -32,7 +32,7 @@ namespace FlyingEggs {
      Item<Image>("Mark").Source=Flight.A.Broken;
      Preview=new Flight(opt,true,4500);
      Item<Grid>("Stage").Children.Add(Preview);
-     foreach(string name in new[]{"Dir0","Dir1","Dir2","Style0","Style1","Style2","Toast0","Toast1","Toast2","Angles","Calm","Cracked","Stars","Toasters","Collisions","Collect","Night","Fun","Holidays"})
+     foreach(string name in new[]{"Dir0","Dir1","Dir2","Style0","Style1","Style2","Toast0","Toast1","Toast2","Angles","Calm","Cracked","Stars","Toasters","Collisions","Collect","Night","Fun","Holidays","Sizzle"})
        Item<ToggleButton>(name).Click+=delegate{Read();Preview.DemoUntil=0;if(name.StartsWith("Style")||name=="Toasters"&&Values.Toasters)Preview.Inspect(1);else Preview.FocusUntil=0;};
      foreach(string name in new[]{"Chance","Count","EggSize","ToasterSize"})
        Item<Slider>(name).ValueChanged+=delegate{
@@ -53,6 +53,7 @@ namespace FlyingEggs {
        if(e.Key==Key.Escape){e.Handled=true;Box.Close();}
      };
      Item<Button>("Demo").Click+=delegate{Preview.Demo();Item<TextBlock>("Hint").Text="Crash "+(Preview.Example+1)+" of "+Flight.Titles.Length+"   ·   "+Flight.Titles[Preview.Example];};
+     Item<Button>("Pool").Click+=delegate{Preview.ShowSlime();Item<TextBlock>("Hint").Text="October preview   ·   Turn on Holidays and Collect yolk for slime, and Background fun for the crawler.";};
      Item<Button>("Hole").Click+=delegate{Preview.PreviewHole();Item<TextBlock>("Hint").Text="Black hole   ·   Part of Background fun";};
      Item<Button>("Visit").Click+=delegate{Preview.Visit();Item<TextBlock>("Hint").Text=Flight.Visitors[Preview.Guest]+"   ·   "+(Preview.Guest+1)+" of "+Flight.Visitors.Length;};
      Set(opt);
@@ -74,6 +75,7 @@ namespace FlyingEggs {
      Item<CheckBox>("Cracked").IsChecked=o.Cracked;
      Item<CheckBox>("Collect").IsChecked=o.Collect;
      Item<CheckBox>("Fun").IsChecked=o.Fun;
+     Item<CheckBox>("Sizzle").IsChecked=o.Sizzle;
      Item<CheckBox>("Holidays").IsChecked=o.Holidays;
      Item<CheckBox>("Night").IsChecked=o.Night;
      Item<CheckBox>("Stars").IsChecked=o.Stars;
@@ -93,11 +95,14 @@ namespace FlyingEggs {
      Item<TextBlock>("CountValue").Text=Values.Count.ToString();
      Values.Angles=On("Angles"); Values.Collisions=On("Collisions");
      Values.Calm=On("Calm"); Values.Cracked=On("Cracked");
+     Values.Sizzle=On("Sizzle");
      Values.Holidays=On("Holidays");Values.Fun=On("Fun");Values.Night=On("Night");Values.Collect=On("Collect"); Values.Stars=On("Stars"); Values.Toasters=On("Toasters");
      Values.Chance=(int)Item<Slider>("Chance").Value;
      foreach(var id in new[]{"Styles","MachineSize"}){
        var control=Item<FrameworkElement>(id);control.IsEnabled=Values.Toasters;control.Opacity=Values.Toasters?1:.40;
      }
+     var sound=Item<CheckBox>("Sizzle");
+     sound.IsEnabled=Values.Collect&&Values.Holidays;sound.Opacity=sound.IsEnabled?1:.4;
      Item<Slider>("Chance").IsEnabled=Values.Collisions;
      Item<Slider>("Chance").Opacity=Values.Collisions?1:.4;
      Item<TextBlock>("Percent").Text=Values.Collisions?Values.Chance+"%":"Off";
