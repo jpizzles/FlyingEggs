@@ -1,0 +1,48 @@
+# Flying Eggs
+
+A pixel-art screen saver for Windows 11 x64. Winged eggs sail through the dark, a toaster occasionally pops breakfast into the air, and a collision can leave a little golden tide across the bottom of your monitor.
+
+**[Download Flying Eggs for Windows](https://github.com/jpizzles/FlyingEggs/releases/latest/download/FlyingEggs-Windows-x64.zip)** · [Watch the flight](https://github.com/jpizzles/FlyingEggs/releases/latest/download/FlyingEggs.mp4) · [Watch all 11 crashes](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Crashes.mp4) · [Meet the visitors](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Visitors.mp4)
+
+![Winged eggs and toast in flight](Media/flight.png)
+
+## Try it first
+
+1. Download the **Windows ZIP** above and extract the entire folder.
+2. Open **Settings.cmd**. Drag the size sliders to see the egg or toaster up close. Click **Preview crash** repeatedly to step through all 11 impacts. **Preview visitor** shows each of the five space visitors.
+3. Choose **Full screen** to try it on all connected displays. Move the mouse or press Escape to return. Select **Save** to keep your settings.
+
+## Make it your screen saver
+
+Open **Install.cmd** and confirm. Installation applies only to your Windows account. Your existing screen saver selection is saved, and the Windows wait time and sign-in settings stay as you set them. The program is unsigned. It runs locally using the Windows .NET Framework.
+
+Keep the extracted folder. **Preview.cmd** shows your saved configuration full screen. **Uninstall.cmd** removes the installed copy and restores the previous screen saver if Flying Eggs is still selected. It keeps your animation preferences. To upgrade, uninstall with the previous package first.
+
+## Make it yours
+
+- **Flight** — Choose right to left, left to right, or both. Vary the angles or fly level. Slow flight also slows the flapping.
+- **Scale** — Set the flock size from 5 to 250 and size eggs and toasters separately from 50% to 160%. Objects scale with the screen. Start at 20 and reduce the flock on slower machines.
+- **Breakfast** — Choose classic or modern toasters, or alternate between them. Disable flying toasters and keep the toast. Serve it normal, burnt, or mixed.
+- **Cracks and collisions** — Twelve different fractures leak yolk. Collisions are independent of cracked eggs. At 30% a pair crashes about once every 53 seconds at normal speed. Set the chance to zero or turn off egg collisions for a peaceful flight.
+- **Collect yolk** — Splashes feed a gently moving pool that stays within the bottom 5% of each display. It clears ten minutes after the first splash. Turn collection off to keep just the individual splashes.
+- **Night sky** — Switch twinkling stars, shooting stars and background visitors on or off separately. For a completely black sky, turn all three off.
+- **Background fun** — One visitor passes every three to six minutes at normal speed. Watch for the station’s blinking lights, a glint on a Starlink panel, a waving astronaut, a red Tesla Roadster with spinning wheels and flashing headlights, or a frozen astronaut drifting apart from a loose helmet.
+
+![International Space Station, satellite, spacewalker, Roadster and frozen astronaut](Media/visitors.png)
+
+![Flying Eggs settings](Media/settings.png)
+
+<details>
+<summary>See the 12 cracked shells</summary>
+
+![Twelve different egg cracks and drips](Media/cracks.png)
+
+</details>
+
+## Build from source
+
+In PowerShell, from the project root, run `& .\Source\Build.ps1`. The script builds the icon and **Flying Eggs.scr** with the 64-bit .NET Framework compiler included in Windows 11. No package downloads are needed. Use **Settings.cmd** from the project root to preview the result.
+
+The screen saver accepts `/s` for full screen, `/c` for settings and `/p HWND` for an embedded preview. Preferences, the saved selection and the installed copy live in `%LOCALAPPDATA%\Flying Eggs`.
+
+Run `& .\Tests\Check.ps1` after building to exercise the settings, simulated install and recovery, render sizes, collision sequence and ten-minute pool cycle. The checks use a disposable preferences file. They leave your Windows screen saver selection alone.

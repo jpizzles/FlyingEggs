@@ -1,0 +1,8 @@
+/QA/
+/*.scr
+/*.zip
+/Source/*.ico
+/Source/*.exe
+/Source/*.pdb
+/Tests/*.exe
+*.log

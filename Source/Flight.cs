@@ -1,0 +1,212 @@
+using System;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using System.IO;
+using System.Globalization;
+namespace FlyingEggs {
+ internal class Options {
+   internal int Direction;
+   internal int Chance=30;
+   internal bool Cracked=true, Calm, Angles=true, Stars=true, Toasters=true;
+   internal int EggSize=100, ToasterSize=100, Count=20, Style=2, ToastMode=2;
+   internal bool Collisions=true,Collect=true,Night=true,Fun=true;
+   internal bool Char(int i,long pass){return ToastMode==1 || (ToastMode==2 && (i+pass)%3==1);}
+   static int Number(string value,int lo,int hi,int fallback){
+     int n;return int.TryParse(value,out n)&&n>=lo&&n<=hi?n:fallback;
+   }
+   internal static string FileName=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Flying Eggs","options.txt");
+   internal static Options Read(){
+     Options o=new Options();
+     try{
+       if(File.Exists(FileName)){
+         var p=File.ReadAllLines(FileName);
+         int n;
+         if((p.Length==7||p.Length==9||p.Length==14||p.Length==15||p.Length==17) && int.TryParse(p[3],out n) && n>=0 && n<3){
+           if(p.Length>=9){o.Stars=p[7]!="0";o.Toasters=p[8]!="0";}
+           o.Direction=p[0]=="2"?2:p[0]=="1"?1:0;o.ToastMode=p[1]=="0"?0:2;o.Cracked=p[2]!="0";o.EggSize=o.ToasterSize=n==0?78:n==2?121:100;
+           if(p.Length>=14){
+             if(p.Length==17){o.Night=p[15]!="0";o.Fun=p[16]!="0";}
+             o.Collect=p.Length==14||p[14]!="0";
+             o.EggSize=Number(p[9],50,160,100);o.ToasterSize=Number(p[10],50,160,100);
+             o.Count=Number(p[11],5,250,20);o.Style=Number(p[12],0,2,2);
+             o.ToastMode=Number(p[1],0,2,2);o.Collisions=p[13]!="0";
+           }o.Calm=p[4]=="1";o.Angles=p[5]!="0";
+           if(int.TryParse(p[6],out n) && n>=0 && n<=100)o.Chance=n;
+         }
+       }
+     }catch(IOException){}catch(UnauthorizedAccessException){}
+     return o;
+   }
+   internal void Save(){
+     Directory.CreateDirectory(Path.GetDirectoryName(FileName));
+     string temp=FileName+"."+Guid.NewGuid().ToString("N");
+     try{
+       File.WriteAllLines(temp,new string[]{Direction.ToString(),ToastMode.ToString(),Cracked?"1":"0","1",Calm?"1":"0",Angles?"1":"0",Chance.ToString(),Stars?"1":"0",Toasters?"1":"0",EggSize.ToString(),ToasterSize.ToString(),Count.ToString(),Style.ToString(),Collisions?"1":"0",Collect?"1":"0",Night?"1":"0",Fun?"1":"0"});
+       if(File.Exists(FileName))File.Replace(temp,FileName,null);else File.Move(temp,FileName);
+     }finally{if(File.Exists(temp))File.Delete(temp);}
+   }
+ }
+ internal sealed partial class Flight : FrameworkElement {
+   internal static readonly Art A=new Art();
+   internal Options Opt;
+   internal double Time=double.NaN;
+   internal double Offset;
+   internal double DemoUntil,FocusUntil;
+   internal int Example=-1,Guest=-1;
+   internal void Visit(){DemoUntil=0;FocusItem=2;Guest=(Guest+1)%Visitors.Length;FocusUntil=Watch.Elapsed.TotalMilliseconds+5200;InvalidateVisual();}
+   readonly Reservoir pool=new Reservoir();
+   double born;
+   internal int FocusItem;
+   internal void Inspect(int item){FocusItem=item;FocusUntil=Watch.Elapsed.TotalMilliseconds+2600;DemoUntil=0;InvalidateVisual();}
+   internal void Demo(){FocusUntil=0;Example=(Example+1)%Titles.Length;DemoUntil=Watch.Elapsed.TotalMilliseconds+5600;InvalidateVisual();}
+   internal static readonly Stopwatch Watch=Stopwatch.StartNew();
+   DispatcherTimer tick;
+   double previous,ms;
+   internal Flight(Options opt,bool small,double offset){
+     Offset=offset;Opt=opt;ClipToBounds=true;Focusable=false;
+     RenderOptions.SetBitmapScalingMode(this,BitmapScalingMode.NearestNeighbor);
+     tick=new DispatcherTimer(DispatcherPriority.Render);
+     tick.Interval=TimeSpan.FromMilliseconds(small?42:16);
+     tick.Tick+=delegate{InvalidateVisual();};
+     Loaded+=delegate{born=previous=Watch.Elapsed.TotalMilliseconds;tick.Start();};
+     Unloaded+=delegate{tick.Stop();};
+   }
+   internal static void Sprite(DrawingContext g, BitmapSource image,double x,double y,double scale,double alpha=1){
+     double w=image.PixelWidth*scale,h=image.PixelHeight*scale;
+     var rect=new Rect(x-w/2,y-h/2,w,h);
+     if(alpha>=1)g.DrawImage(image,rect);
+     else if(alpha>0)g.DrawRectangle(new ImageBrush(image){Opacity=alpha},null,rect);
+   }
+   // Separate the two toast slices. Stagger opposite halves of each
+   // crossing so wide displays never bunch all eight sprites into a corner.
+   static int Track(int i){return i==6?3:i==7?2:i%4;}
+   internal static int Duration(int i){return 12000+Track(i)*1300;}
+   internal static int Release(int i,long crossing){return (int)(Duration(i)*(38+(i*7+crossing*11)%19)/100);}
+   internal static bool Cracks(int i,long c){return i!=2 && i!=6 && (i+3*c)%5<=1;}
+   internal static int Seed=Guid.NewGuid().GetHashCode();
+   static double Rand(int i,long c,int salt){
+     unchecked {
+       uint v=(uint)(Seed+salt*1597334677+i*374761393+c*668265263);
+       v=(v^(v>>13))*1274126177;return (v^(v>>16))/4294967296.0;
+     }
+   }
+   internal static double Dir(int i,int direction){
+     if(direction!=2)return direction==1?1:-1;
+     return ((Track(i)+(Seed&1))%2==0)?1:-1;
+   }
+   internal static double Alt(int i,long c,double progress,bool angles){
+     double mid=33+Track(i)*58+(Rand(i,c,8)-.5)*27;
+     double slope=angles ? (Rand(i,c,4)<.5?-1:1)*(12+Rand(i,c,2)*43):0;
+     mid=Math.Max(21+Math.Abs(slope)/2,Math.Min(219-Math.Abs(slope)/2,mid));
+     return (mid+slope*(progress-.5))/240.0;
+   }
+   static double X(double w,double off,double dir,double progress){
+     return w/2+dir*(progress-.5)*(w+2*off);
+   }
+   internal static void Scene(DrawingContext g,double w,double h,double time, Options o,bool demo=false,int sample=0,Reservoir lake=null,double elapsed=0){
+     if(w<1||h<1)return;
+     g.DrawRectangle(Brushes.Black,null,new Rect(0,0,w,h));
+     double baseSize=Math.Min(h/240,w/320)*1.13;
+     double unit=baseSize*o.EggSize/100;
+     double off=unit*42;
+     if(lake!=null)lake.Begin(w,h,elapsed,o.Collect);
+     double bottom=h-(lake==null?0:lake.Level);
+     double floor=bottom-unit*4;
+     if(o.Night)Sky(g,w,h,time);
+     if(demo){
+       Pair(g,w,h,time,0,unit,o,true,true,sample,lake,bottom);
+       if(lake!=null)lake.Paint(g);
+       return;
+     }
+     if(o.Fun)Orbit(g,w,h,time);
+     if(o.Stars)Meteor(g,w,h,time);
+     Distance(g,w,h,time,unit,o);
+     Visitor(g,w,h,time,baseSize*o.ToasterSize/100,o);
+     long pass=(long)(time/16000);
+     bool collide=o.Collisions&&Encounter(pass,o.Chance);
+     for(int i=0;i<8;i++){
+       if(i==1||i==7||i>=4&&i-1>=o.Count-2)continue;
+       double period=Duration(i);
+       double dir=Dir(i,o.Direction);
+       double age=time+Track(i)*2201+(i>=4?period*.5:0)+Rand(i,0,7)*2400;
+       long c=(long)(age/period);
+       age%=period;
+       double delay=Rand(i,c,73)*1020;
+       double crossing=period-delay;
+       double u=(age-delay)/crossing;
+       double k=unit*(1+.046*Math.Sin(i*5.13+c));
+       double scale=k/4;
+       double x=X(w,off,dir,u),y=Alt(i,c,u,o.Angles)*h;
+       if(i==2||i==6){
+         Sprite(g,o.Char(i/4,c)?A.Charred:A.Slice,x,y,scale);continue;
+       }
+       bool cracked=o.Cracked && Cracks(i,c);
+       int pattern=(int)((i*7+c*5+((uint)Seed%12))%12);
+       Bird(g,cracked?A.Cracks[pattern]:A.Whole,x,y,scale,dir,Beat(time,i));
+       if(!cracked)continue;
+       double rel=delay+Release(i,c)*crossing/period;
+       double t=(age-rel)/1000;
+       double lip=Art.Lip[pattern]-56;
+       BitmapSource drop=A.Drips[pattern];
+       bool drips=(i+c)%3!=1;
+       if(!drips || t<0){
+         double growth=drips ? Math.Max(0,1+t/(.6+pattern*.055)) : .08+.075*Math.Sin(time/(215+pattern*24)+i);
+         double factor=.43+.55*growth;
+         double length=factor*(1+.39*Math.Pow(growth,4));
+         DrawPiece(g,drop,x-dir*lip*scale,y+(Art.LipY(pattern)-72+35*length)*scale,scale*factor,scale*length,0,1);
+       }else if(t<3.9){
+         double startY=Alt(i,c,(rel-delay)/crossing,o.Angles)*h+(Art.LipY(pattern)-72+73)*scale;
+         double startX=X(w,off,dir,(rel-delay)/crossing)-dir*lip*scale;
+         double a=h*.87, vy=k*19+h*(Alt(i,c,1,o.Angles)-Alt(i,c,0,o.Angles))*1000/crossing;
+         double hit=(-vy+Math.Sqrt(vy*vy+4*a*Math.Max(0,floor-startY)))/(2*a);
+         double vx=dir*(w+2*off)*1000/crossing;
+         double xx=startX+vx*Math.Min(t,hit);
+         if(t<hit){
+            double yy=startY+vy*t+a*t*t;
+            double stretch=1+.52*Math.Exp(-t*9)*Math.Cos(t*22);
+            DrawPiece(g,A.Bead,xx,yy,scale*.59/Math.Sqrt(stretch),scale*.59*stretch,-dir*6,1);
+            if(t<.14){
+              double amount=1-t/.14;
+              DrawPiece(g,drop,xx,startY-scale*(49-11*amount),scale*.26*amount,scale*.56*amount,0,1);
+            }
+         }else if(t-hit<1.95){
+            double f=t-hit;
+            Land(g,xx,bottom,f,k*.72,dir,c+i,lake);
+         }
+       }
+     }
+     Pair(g,w,h,time-pass*16000,pass,unit,o,collide,demo,sample,lake,bottom);
+     if(lake!=null)lake.Paint(g);
+   }
+   protected override void OnRender(DrawingContext g){
+     double now=Watch.Elapsed.TotalMilliseconds;
+     ms+=Math.Max(0,now-previous)*(Opt.Calm?.46:1);
+     previous=now;
+     if(now<FocusUntil){
+       double w=ActualWidth,h=ActualHeight;
+       g.DrawRectangle(Brushes.Black,null,new Rect(0,0,w,h));
+       if(Opt.Night)Sky(g,w,h,ms);
+       if(FocusItem==2){Orbit(g,w,h,5200-(FocusUntil-now),Guest);return;}
+       bool machine=FocusItem==1;
+       double scale=Math.Min(h/440,w/560)*(machine?Opt.ToasterSize:Opt.EggSize)/100;
+       Bird(g,machine?Model(Opt,0):A.Cracks[(int)(ms/850)%12],w*.5,h*.5,scale,Opt.Direction==1?1:-1,Beat(ms,0));
+       return;
+     }
+     bool demo=now<DemoUntil;
+     Scene(g,ActualWidth,ActualHeight,demo?11750-(DemoUntil-now):double.IsNaN(Time)?ms+Offset:Time,Opt,demo,Example,demo?null:pool,now-born);
+   }
+   internal static BitmapSource Shot(int w,int h,double time,Options o){
+     var v=new DrawingVisual();RenderOptions.SetBitmapScalingMode(v,BitmapScalingMode.NearestNeighbor);
+     using(var g=v.RenderOpen()) Scene(g,w,h,time,o);
+     var b=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);b.Render(v);b.Freeze();return b;
+   }
+   internal static void Write(BitmapSource b,string path){
+     var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(b));
+     using(var f=File.Create(path))png.Save(f);
+   }
+ }
+}

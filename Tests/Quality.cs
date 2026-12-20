@@ -1,0 +1,233 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Controls;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Threading;
+using System.Globalization;
+using System.Diagnostics;
+namespace FlyingEggs {
+ public class Quality {
+  static int checks;
+  static void Check(bool yes,string task){if(!yes)throw new Exception(task);checks++;}
+  static void SaveWindow(Window w,string filename){
+    w.UpdateLayout();var b=new RenderTargetBitmap((int)w.ActualWidth,(int)w.ActualHeight,96,96,PixelFormats.Pbgra32);
+    b.Render(w);Flight.Write(b,filename);
+  }
+  static void Pump(){var frame=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(delegate{frame.Continue=false;}));Dispatcher.PushFrame(frame);}
+  static void Click(Button b){((IInvokeProvider)new ButtonAutomationPeer(b).GetPattern(PatternInterface.Invoke)).Invoke();Pump();}
+  static int[] Pix(BitmapSource b){int[] data=new int[b.PixelWidth*b.PixelHeight];b.CopyPixels(data,b.PixelWidth*4,0);return data;}
+  static bool Equal(BitmapSource a,BitmapSource b){
+    int[] x=Pix(a),y=Pix(b);for(int i=0;i<x.Length;i++)if(x[i]!=y[i])return false;return true;
+  }
+  [STAThread] static int Main(){
+    try{
+      Flight.Seed=4835;
+      Options.FileName=Path.GetFullPath("test-options.txt");
+      var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+      var p=new Preferences(new Options());
+      p.Box.WindowStartupLocation=WindowStartupLocation.Manual;p.Box.Left=-24000;p.Box.Top=-24000;p.Box.ShowInTaskbar=false;p.Box.ShowActivated=false;
+      p.Box.Show();Pump();p.Preview.Time=5160;p.Preview.InvalidateVisual();
+      SaveWindow(p.Box,"settings.png");
+      var scroll=(ScrollViewer)((DockPanel)p.Box.Content).Children[2];
+      Console.WriteLine("Dialog overflow "+scroll.ScrollableHeight);
+      Check(scroll.ScrollableHeight<=1||p.Box.MaxHeight<926,"dialog needs scrolling");
+      p.Item<RadioButton>("Dir2").IsChecked=true;p.Item<Slider>("EggSize").Value=137;p.Item<Slider>("ToasterSize").Value=74;p.Item<Slider>("Count").Value=46;
+      p.Item<RadioButton>("Toast0").IsChecked=true;p.Item<RadioButton>("Style1").IsChecked=true;
+      p.Item<CheckBox>("Stars").IsChecked=false;p.Item<CheckBox>("Toasters").IsChecked=false;
+      p.Item<CheckBox>("Collisions").IsChecked=false;p.Item<CheckBox>("Angles").IsChecked=false;
+      p.Item<CheckBox>("Calm").IsChecked=true;p.Item<CheckBox>("Cracked").IsChecked=false;
+      for(int j=0;j<5;j++){Click(p.Item<Button>("Visit"));Check(p.Preview.Guest==j&&p.Preview.FocusItem==2,"visitor preview");}
+      p.Item<CheckBox>("Fun").IsChecked=false;p.Item<CheckBox>("Night").IsChecked=false;
+      p.Item<CheckBox>("Collect").IsChecked=false;
+      p.Item<Slider>("Chance").Value=77;
+      Click(p.Item<Button>("Demo"));
+      Check(p.Preview.DemoUntil>Flight.Watch.Elapsed.TotalMilliseconds,"Demo");
+      SaveWindow(p.Box,"settings2.png");
+      for(int j=1;j<=11;j++){Click(p.Item<Button>("Demo"));Check(p.Preview.Example==j%11,"preview order");}
+      Click(p.Item<Button>("Save"));
+      Options saved=Options.Read();
+      Check(!saved.Fun&&!saved.Night&&!saved.Collect&&saved.Direction==2 && saved.EggSize==137&&saved.ToasterSize==74&&saved.Count==46&&!saved.Stars&&!saved.Toasters&&!saved.Collisions&&saved.Style==1 && !saved.Cracked && !saved.Angles && saved.ToastMode==0 && saved.Calm && saved.Chance==77,"save and reopen");
+      var q=new Preferences(saved);
+      q.Box.WindowStartupLocation=WindowStartupLocation.Manual;q.Box.Left=-24000;q.Box.Top=-24000;q.Box.ShowInTaskbar=false;q.Box.ShowActivated=false;q.Box.Show();Pump();
+      Click(q.Item<Button>("Reset"));
+      Check(q.Values.Night&&q.Values.Fun&&q.Values.Collect&&q.Values.Angles&&q.Values.Chance==30&&q.Values.ToastMode==2&&q.Values.Collisions&&q.Values.Toasters&&q.Values.Stars&&q.Values.Cracked&&!q.Values.Calm&&q.Values.Direction==0&&q.Values.EggSize==100&&q.Values.ToasterSize==100,"reset");
+      q.Box.Close();Check(Options.Read().Chance==77,"cancel");
+      for(int i=0;i<3;i++)for(int j=0;j<3;j++)for(int mask=0;mask<16;mask++){
+        var v=new Options{Direction=i,Style=j,ToastMode=(mask%3),Calm=(mask&1)>0,Angles=(mask&2)>0,Toasters=(mask&4)>0,Cracked=(mask&8)>0,Chance=(i*23+j*11+mask)%101};
+        v.Save();var a=Options.Read();
+        Check(v.Direction==a.Direction && v.Style==a.Style&&v.ToastMode==a.ToastMode && v.Angles==a.Angles && v.Toasters==a.Toasters && v.Cracked==a.Cracked && v.Calm==a.Calm && v.Chance==a.Chance,"settings roundtrip");
+      }
+      File.WriteAllLines(Options.FileName,new[]{"2","1","1","2","0","1","30","1","1"});
+      var legacy=Options.Read();
+      Check(legacy.Direction==2&&legacy.ToastMode==2&&legacy.ToasterSize==121&&legacy.EggSize==121&&legacy.Chance==30,"early preview settings");
+      File.WriteAllLines(Options.FileName,new[]{"1","0","1","0","1","1","0"});
+      legacy=Options.Read();
+      Check(legacy.Direction==1&&legacy.ToastMode==0&&legacy.ToasterSize==78&&legacy.EggSize==78&&legacy.Chance==0,"original settings");
+      for(int i=0;i<12;i++)for(int j=0;j<i;j++){
+        Check(!Equal(Flight.A.Cracks[i],Flight.A.Cracks[j]),"unique fracture");
+        Check(!Equal(Flight.A.Drips[i],Flight.A.Drips[j]),"unique yolk");
+      }
+      for(int n=0;n<32;n++){
+        Check(!Equal(Flight.A.Wing[n],Flight.A.Wing[(n+1)%32]),"moving wings");
+        var wing=Flight.A.Wing[n];var data=Pix(wing);
+        for(int j=0;j<data.Length;j++){
+          if(data[j]!=0&&(j<wing.PixelWidth||j>=data.Length-wing.PixelWidth||j%wing.PixelWidth==0||j%wing.PixelWidth==wing.PixelWidth-1))throw new Exception("clipped wing "+n);
+        }
+      }
+      for(int pct=0;pct<=100;pct++){
+        int hits=0,last=-1,gap=0;
+        for(int pass=0;pass<1000;pass++)if(Flight.Encounter(pass,pct)){hits++;gap=Math.Max(pass-last,gap);last=pass;}
+        Check(hits==pct*10,"slider rate");
+        Check(pct==0||gap<=Math.Ceiling(100.0/pct)+2,"bounded gap");
+        if(pct==30)Console.WriteLine("Longest observed gap at default settings "+gap+" passes.");
+      }
+      var skyOpt=new Options{Night=false,Fun=false,Stars=false};
+      double arrival=Flight.Arrival(0)+11600;
+      var blank=Flight.Shot(960,540,arrival,skyOpt);
+      skyOpt.Night=true;
+      Check(!Equal(blank,Flight.Shot(960,540,arrival,skyOpt)),"night visible");
+      skyOpt.Night=false;skyOpt.Fun=true;
+      Check(!Equal(blank,Flight.Shot(960,540,arrival,skyOpt)),"orbiter visible");
+      for(int j=0;j<100;j++){double dt=Flight.Arrival(j+1)-Flight.Arrival(j);Check(dt>=182000&&dt<=358000,"visitor cadence");}
+      Check(Flight.Lamps(0)==0&&Flight.Lamps(1)==1&&Flight.Lamps(3)==1&&Flight.Lamps(6)==0,"headlights");
+      Check(Flight.WheelFrame(0)==Flight.WheelFrame(6)&&Flight.WheelFrame(0)!=Flight.WheelFrame(2),"wheels");
+      Check(!Equal(Flight.A.Swimmer[0],Flight.A.Swimmer[14]),"waving astronaut");
+      var orbiters=new System.Collections.Generic.HashSet<int>();
+      for(int i=0;i<5;i++)orbiters.Add(Flight.GuestIndex(i));
+      Check(orbiters.Count==5,"five unique visitors");
+      for(int i=0;i<5;i++){
+        var frame=new DrawingVisual();
+        using(var g=frame.RenderOpen())Flight.Orbit(g,480,176,2500,i);
+        var bb=frame.ContentBounds;
+        Check(bb.Width>50&&bb.Left>=0&&bb.Right<=480&&bb.Top>=0&&bb.Bottom<=176,"visitor in bounds "+i);
+      }
+      var options=new Options{Count=5,EggSize=50,ToasterSize=50,Toasters=false,Stars=false};
+      var quiet=Flight.Shot(720,360,6410,options);
+      options.ToasterSize=160;Check(Equal(quiet,Flight.Shot(720,360,6410,options)),"no toasters");
+      options.Toasters=true;
+      var large=Flight.Shot(720,360,6410,options);
+      options.ToasterSize=50;
+      var small=Flight.Shot(720,360,6410,options);
+      Check(!Equal(large,small)&&!Equal(small,quiet),"toaster scaling");
+      options.EggSize=160;Check(!Equal(small,Flight.Shot(720,360,6410,options)),"egg scaling");
+      options.Style=1;Check(Flight.Model(options,0)==Flight.A.Modern,"modern");
+      options.Style=0;Check(Flight.Model(options,1)==Flight.A.Machine,"classic");
+      options.Style=2;Check(Flight.Model(options,0)!=Flight.Model(options,1),"both");
+      Check(Flight.Pop(6765)>.99&&Flight.Pop(6200)==0&&Flight.Pop(7400)==0,"toast pop");
+      double star=Flight.StarTime(0)+522;
+      var noStar=Flight.Shot(760,370,star,options);
+      options.Stars=true;Check(!Equal(noStar,Flight.Shot(760,370,star,options)),"star visible");
+      for(int d=0;d<3;d++){
+        options.Direction=d;options.Collisions=false;options.Chance=100;
+        var off=Flight.Shot(760,370,8550,options);
+        options.Collisions=true;options.Chance=0;
+        Check(Equal(off,Flight.Shot(760,370,8550,options)),"zero equals off");
+        options.Chance=100;Check(!Equal(off,Flight.Shot(760,370,8550,options)),"active pair");
+      }
+      options.Count=250;
+      var watch=Stopwatch.StartNew();
+      var maxFrame=Flight.Shot(5120,2160,6710,options);
+      Check(maxFrame.PixelWidth==5120,"maximum frame");
+      Console.WriteLine("250 at 5120 x 2160, single offscreen render "+watch.ElapsedMilliseconds+" ms");
+      for(int rate=1;rate<=100;rate++){
+        int prev=-1;
+        for(int pass=0;pass<1600;pass++)if(Flight.Encounter(pass,rate)){
+          int id=Flight.CrashIndex(pass,rate);
+          if(prev>=0&&id!=(prev+5)%11)throw new Exception("sequence "+rate+" "+pass);
+          prev=id;
+        }
+        Check(prev>=0,"crash variety");
+      }
+      var lake=new Reservoir();
+      var scene=new DrawingVisual();
+      using(var g=scene.RenderOpen()){
+        for(int sec=0;sec<=600;sec++){
+          lake.Begin(1920,1080,sec*1000,true);
+          if(sec%8==0&&sec<599)lake.Land(62+sec*3,0,1);
+          lake.Paint(g);
+          Check(lake.Peak<=54.001&&lake.Peak>=0,"5% cap");
+          if(sec==300)Check(lake.Peak>24&&lake.Peak<32,"half full");
+          if(sec==590)Check(lake.Peak>48,"nearly full");
+          if(sec==600)Check(lake.Peak==0&&lake.Level==0,"ten minute reset");
+        }
+        lake.Begin(1920,1080,602000,true);lake.Land(540,.02,1);lake.Paint(g);
+        Check(lake.Peak>0,"new cycle");
+        lake.Begin(1920,1080,603000,false);lake.Land(450,.02,1);lake.Paint(g);
+        Check(lake.Peak==0&&lake.Level==0,"disabled");
+      }
+      Console.WriteLine("Ten-minute cycle, 5% cap, reset and switch passed.");
+      for(int mode=0;mode<11;mode++){
+        var wet=new Reservoir();var dv=new DrawingVisual();
+        using(var g=dv.RenderOpen()){
+          for(int tick=0;tick<=70;tick++)
+            Flight.Scene(g,780,340,7200+tick*50,new Options{Direction=mode%3},true,mode,wet,50*tick);
+        }
+        Check(wet.Peak>0,"collision landed "+mode);
+      }
+      var rain=new Reservoir();
+      var rainOptions=new Options{Collisions=false,Toasters=false,Stars=false};
+      for(int tick=0;tick<1300&&rain.Peak==0;tick++){
+        using(var g=scene.RenderOpen())Flight.Scene(g,720,360,50*tick,rainOptions,false,0,rain,50*tick);
+      }
+      Check(rain.Peak>0,"regular flying cracked egg feeds pool");
+      int crashes=0;
+      for(int p1=0;p1<10000;p1++){
+         if(Flight.Encounter(p1,30))crashes++;
+         Check(!Flight.Encounter(p1,0)&&Flight.Encounter(p1,100),"limits");
+      }
+      Check(crashes>=2800&&crashes<=3200,"chance");Console.WriteLine("30 percent collisions "+crashes+"/10000");
+      bool up=false,down=false;
+      for(int i=0;i<8;i++)for(int j=0;j<64;j++){
+         Check(Flight.Alt(i,j,.2,false)==Flight.Alt(i,j,.8,false),"level");
+         up|=Flight.Alt(i,j,.2,true)>Flight.Alt(i,j,.8,true);
+         down|=Flight.Alt(i,j,.2,true)<Flight.Alt(i,j,.8,true);
+         Check(Flight.Dir(i,0)==-1&&Flight.Dir(i,1)==1,"direction");
+      }
+      Check(up&&down&&Flight.Dir(0,2)!=Flight.Dir(1,2),"both");
+      IntPtr handle; Check(Saver.Parse(new string[]{"/C:1234"},out handle)=="c" && handle.ToInt64()==1234,"/c");
+      Check(Saver.Parse(new string[]{"-P","9876"},out handle)=="p"&&handle.ToInt64()==9876,"/p");
+      Check(Saver.Parse(new string[]{"/S"},out handle)=="s","/s");
+      var o=new Options{Chance=0};
+      Check(!Equal(Flight.Shot(640,360,4000,o),Flight.Shot(640,360,4200,o)),"animated frames");
+      Flight.Write(Flight.Shot(5120,2160,4270,o),"wide.png");
+      Flight.Write(Flight.Shot(3840,2160,4270,o),"uhd.png");
+      Flight.Write(Flight.Shot(1920,1080,4270,o),"hd.png");
+      Flight.Write(Flight.Shot(1280,540,4270,o),"sample.png");
+      o.Direction=2;o.EggSize=130;o.Chance=100;
+      for(int f=0;f<7;f++){
+        var v=new DrawingVisual();RenderOptions.SetBitmapScalingMode(v,BitmapScalingMode.NearestNeighbor);
+        using(var g=v.RenderOpen())Flight.Scene(g,1024,432,7100+f*250,o,true);
+        var b=new RenderTargetBitmap(1024,432,96,96,PixelFormats.Pbgra32);b.Render(v);
+        Flight.Write(b,"bump"+f+".png");
+      }
+      var before=Flight.Shot(480,270,7660,o);o.Chance=0;
+      Check(!Equal(before,Flight.Shot(480,270,7660,o)),"collision changes frame");
+      var demo=new Setup(Path.GetFullPath("setup-fixture"),Path.GetFullPath(@"..\Flying Eggs.scr"));
+      string old=Path.GetFullPath("Quality.exe"),choice=old;
+      bool enabled=true,fail=true;
+      demo.Current=()=>choice;demo.Enabled=()=>enabled;
+      demo.Select=(name,on)=>{choice=name;enabled=on;if(fail){fail=false;throw new IOException("interrupted");}};
+      try{demo.Change(false);throw new Exception("expected interruption");}catch(IOException ex){Check(ex.Message=="interrupted","correct failure");}
+      Check(choice==old&&!File.Exists(demo.Target),"interrupted install");
+      demo.Change(false);demo.Change(false);
+      Check(enabled&&choice==demo.Target&&File.Exists(demo.Target),"installation");
+      fail=true;
+      try{demo.Change(true);throw new Exception("expected interruption");}catch(IOException ex){Check(ex.Message=="interrupted","correct restoration failure");}
+      Check(choice==demo.Target&&File.Exists(demo.Target),"interrupted removal");
+      demo.Change(true);
+      Check(enabled&&choice==old&&!File.Exists(demo.Target),"restored");
+      enabled=false;choice="";
+      demo.Change(false);demo.Change(true);
+      Check(!enabled&&choice=="","originally off");
+      demo.Change(false);choice=old;demo.Change(true);
+      Check(choice==old,"keep later selection");
+      Console.WriteLine("Setup fixture passed including interruptions, repeat and removal.");
+      Console.WriteLine("PASS "+checks+" checks");return 0;
+    }catch(Exception ex){Console.WriteLine(ex);return 1;}
+  }
+ }
+}
