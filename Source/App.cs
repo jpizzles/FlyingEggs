@@ -16,7 +16,7 @@ using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Flying Eggs")]
 [assembly: AssemblyProduct("Flying Eggs")]
 [assembly: AssemblyDescription("Flying Eggs")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 namespace FlyingEggs {
  internal sealed class Preferences {
    internal Window Box;
@@ -53,6 +53,7 @@ namespace FlyingEggs {
        if(e.Key==Key.Escape){e.Handled=true;Box.Close();}
      };
      Item<Button>("Demo").Click+=delegate{Preview.Demo();Item<TextBlock>("Hint").Text="Crash "+(Preview.Example+1)+" of "+Flight.Titles.Length+"   ·   "+Flight.Titles[Preview.Example];};
+     Item<Button>("Hole").Click+=delegate{Preview.PreviewHole();Item<TextBlock>("Hint").Text="Black hole   ·   Part of Background fun";};
      Item<Button>("Visit").Click+=delegate{Preview.Visit();Item<TextBlock>("Hint").Text=Flight.Visitors[Preview.Guest]+"   ·   "+(Preview.Guest+1)+" of "+Flight.Visitors.Length;};
      Set(opt);
    }

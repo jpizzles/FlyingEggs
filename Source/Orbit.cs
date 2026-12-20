@@ -6,8 +6,9 @@ using M=System.Windows.Media;
 
 namespace FlyingEggs {
  internal sealed partial class Art {
-   internal readonly BitmapSource[] Guests=new BitmapSource[5];
-   internal BitmapSource Helmet;
+   internal readonly BitmapSource[] Guests=new BitmapSource[8];
+   internal BitmapSource Helmet,Skull,Hull;
+   internal readonly BitmapSource[] Aliens=new BitmapSource[16],Floaters=new BitmapSource[2];
    internal readonly BitmapSource[] Swimmer=new BitmapSource[48], Wheels=new BitmapSource[24];
    static void Box(Graphics g,int c,int x,int y,int w,int h){
      using(var b=new SolidBrush(C(c)))g.FillRectangle(b,x,y,w,h);
@@ -162,7 +163,113 @@ namespace FlyingEggs {
        }
      });
    }
+   static BitmapSource Mask(){
+     return Pixels(46,46,null,delegate(Graphics g){
+       // Bone plates, uneven teeth and a glowing hairline fracture in the visor.
+       Orb(g,0x151124,2,1,42,43);
+       Orb(g,0x877888,5,4,36,27);
+       Poly(g,0x877888,8,23,37,21,31,40,25,44,17,42);
+       Orb(g,0xf8eacb,6,3,33,23);
+       Poly(g,0xffefdb,8,20,34,21,35,26,30,28,28,40,18,40,14,27,8,26);
+       Stroke(g,0xffffff,2,9,12,15,7,22,6);
+       Stroke(g,0x885e60,1,27,3,22,8,25,9,22,15);
+       Poly(g,0x23172e,9,13,14,11,20,16,18,21,12,22,9,20);
+       Poly(g,0x23172e,25,16,31,11,36,13,34,21,28,22,25,20);
+       Orb(g,0xff593a,11,15,3,3);Orb(g,0xff593a,27,15,3,3);
+       Poly(g,0x342432,22,19,19,25,24,25);
+       Orb(g,0x1b1025,15,26,15,14);Orb(g,0x813144,19,35,8,4);
+       for(int x=18;x<=26;x+=4){Box(g,0xd3b486,x,26,2,3);Box(g,0xfff7e5,x,38,2,2);}
+     });
+   }
+   static BitmapSource Breach(){
+     return Pixels(76,40,null,delegate(Graphics g){
+       Box(g,ink,2,10,72,23);Box(g,shadow,3,11,70,21);
+       Box(g,mid,4,12,68,15);Box(g,white,5,13,66,8);
+       for(int i=6;i<75;i+=57){Box(g,ink,i,8,6,26);Box(g,mid,i+1,9,3,21);}
+       for(int i=14;i<63;i+=5)Box(g,shadow,i,23,2,2);
+       Stroke(g,0xffffff,4,56,11,40,17,47,20,37,23,40,28,25,32);
+       Stroke(g,0x23192a,3,55,10,40,16,47,19,37,22,40,27,25,32);
+       Stroke(g,0x211830,2,40,16,31,17,32,14,24,12);
+       Poly(g,0x2f202f,47,10,55,6,60,12,44,17);
+       Stroke(g,0x92ddfb,2,45,13,56,9);
+     });
+   }
+   static BitmapSource AlienHead(bool other,int jaw){
+     // Two armoured burrowers, with separate jaw poses for the snarl.
+     return Pixels(58,64,null,delegate(Graphics g){
+       int edge=0x110f20,plate=other?0x484356:0x253957,rim=other?0xd17965:0x79adbf;
+       int glow=other?0xffb733:0xff363c;
+       for(int i=0;i<5;i++){
+         int x=5+i*10,y=Math.Abs(2-i)*4;
+         Poly(g,edge,x,2+y,x+9,14+y,x+11,26,x,25);
+         Stroke(g,rim,1,x,2+y,x+6,15+y);
+       }
+       Orb(g,edge,5,12,48,44);
+       for(int side=-1;side<=1;side+=2){
+         var state=g.Save();g.TranslateTransform(29,0);g.ScaleTransform(side,1);
+         Poly(g,plate,0,12,11,14,23,20,20,28,9,26,2,32);
+         for(int i=0;i<3;i++){
+           int d=4*i;
+           Stroke(g,rim,1,1,13+d,9,15+d,19,20+d);
+           Stroke(g,edge,2,1,15+d,8,18+d,16,22+d);
+         }
+         Poly(g,0x090818,1,33,11,26,24,25,18,35,6,37);
+         Poly(g,glow,6,33,18,27,15,32,9,34);
+         Box(g,0xffedbe,10,31,3,2);
+         Poly(g,plate,13,37,27,30,22,46,11,53,16,43);
+         Stroke(g,rim,2,15,38,25,33,20,45);
+         Poly(g,0xbba696,18,41,20,45,16,51+jaw,9,53+jaw,14,49+jaw);
+         Stroke(g,0xffedbd,1,19,43,16,49+jaw,11,52+jaw);
+         g.Restore(state);
+       }
+       Poly(g,0x16101e,19,34,38,34,41,44,34,51+jaw,24,51+jaw,17,43);
+       Orb(g,0x781931,21,37,16,10+jaw);
+       Orb(g,0x150817,23,38,12,7+jaw);
+       for(int i=0;i<5;i++){
+         int x=19+i*4,h=4+Math.Abs(i-2);
+         Poly(g,0xf5e6bc,x,36,x+4,36,x+2,36+h);
+         Poly(g,0xd6b795,x+1,46+jaw,x+4,46+jaw,x+2,47+jaw-h);
+       }
+       Stroke(g,plate,3,20,47+jaw,29,50+jaw,38,47+jaw);
+       Stroke(g,rim,1,21,47+jaw,29,49+jaw,37,47+jaw);
+     });
+   }
+   static BitmapSource Drifter(bool foot){
+     return Pixels(48,66,null,delegate(Graphics g){
+       int border=0x522d3c,shade=0xb56853,skin=0xf1a77b,light=0xffce9e;
+       if(foot){
+         // Dorsal view with an arched instep and individually painted nails.
+         Poly(g,border,7,17,11,8,23,9,41,19,42,28,32,41,30,58,24,63,14,61,12,56,13,42);
+         Poly(g,shade,9,16,15,10,38,19,40,27,29,42,29,57,24,61,15,59,14,54,15,42);
+         Poly(g,skin,10,16,15,10,35,20,37,27,26,41,26,55,22,59,15,56,16,39);
+         Stroke(g,light,3,13,22,18,35,19,52);
+         Stroke(g,0xd58a67,1,27,25,22,41);
+         Orb(g,light,14,49,5,6);
+         for(int i=4;i>=0;i--){
+           int x=new[]{5,16,24,31,37}[i],y=new[]{3,4,7,11,16}[i],w=new[]{12,9,8,7,7}[i];
+           Orb(g,border,x,y,w,17-i*2);Orb(g,skin,x+1,y+1,w-2,17-i*2);
+           Orb(g,0x8d1237,x+1,y+2,w-2,10-i);
+           Orb(g,0xea1837,x+2,y+2,w-3,8-i);
+           Box(g,0xffbba5,x+3,y+3,i==0?4:1,1);
+         }
+       }else{
+         for(int j=0;j<4;j++){
+           int x=12+9*j,y=new[]{11,4,7,15}[j];
+           Stroke(g,border,9,17+6*j,34,x,y+4);Orb(g,border,x-4,y,9,10);
+           Stroke(g,skin,6,17+6*j,34,x,y+4);Orb(g,light,x-3,y+1,6,9);
+           Stroke(g,shade,1,x-2,y+10,x+2,y+9);
+         }
+         Orb(g,border,10,25,33,31);Orb(g,skin,12,24,29,29);
+         Stroke(g,border,11,18,45,7,31);Stroke(g,skin,8,20,46,6,30);
+         Orb(g,light,3,27,7,8);Box(g,shade,19,48,17,12);Box(g,skin,20,46,13,13);
+         Stroke(g,shade,2,19,33,26,37,29,46);Stroke(g,light,2,34,33,36,42,32,48);
+       }
+     });
+   }
    void SpaceArt(){
+     Guests[6]=BattleStation();Guests[7]=Starship();Skull=Mask();Hull=Breach();
+     for(int j=0;j<Aliens.Length;j++)Aliens[j]=AlienHead(j>=8,j%8);
+     Floaters[0]=Drifter(true);Floaters[1]=Drifter(false);
      for(int j=0;j<Swimmer.Length;j++)Swimmer[j]=Suit(false,j*Math.PI*2/Swimmer.Length);
      for(int j=0;j<Wheels.Length;j++)Wheels[j]=Car(j*Math.PI*2/Wheels.Length);
      Guests[0]=Station();Guests[1]=Satellite();Guests[2]=Swimmer[0];Guests[3]=Wheels[0];Guests[4]=Suit(true);
@@ -170,7 +277,7 @@ namespace FlyingEggs {
    }
  }
  internal sealed partial class Flight {
-   internal static readonly string[] Visitors={"International Space Station","Starlink satellite","Spacewalking astronaut","Tesla Roadster","Frozen astronaut","Frankie"};
+   internal static readonly string[] Visitors={"International Space Station","Starlink satellite","Spacewalking astronaut","Tesla Roadster","Frozen astronaut","Frankie","Death Star","Starship Enterprise"};
    static readonly M.Brush[,] Light=MakeLight();
    static M.Brush[,] MakeLight(){
      var colors=new[]{M.Colors.LightSteelBlue,M.Colors.AliceBlue,M.Colors.Wheat};
@@ -180,7 +287,7 @@ namespace FlyingEggs {
      }
      return lights;
    }
-   internal static void Sky(M.DrawingContext g,double w,double h,double ms){
+   internal static void Sky(M.DrawingContext g,double w,double h,double ms,Gravity field=null){
      double scale=Math.Max(.64,Math.Min(h/940,w/1560));
      int count=(int)Math.Max(60,Math.Min(460,w*h/(9700*scale*scale)));
      for(int i=0;i<count;i++){
@@ -189,6 +296,7 @@ namespace FlyingEggs {
        double wave=.5+.5*Math.Sin(time*(.39+.64*Rand(i,0,117))+ph);
        if(i%5==0)wave=.45*wave+.55*Math.Pow(.5+.5*Math.Sin(time*4.42+ph),4);
        double s=scale*(1.04+size*size*1.96);
+       if(field!=null&&field.Open>0)field.Star(ref x,ref y,ref s);
        int light=(int)((6+24*size)*(.31+.69*wave));
        int tint=i%9==0?2:i%3==1?1:0;
        g.DrawRectangle(Light[tint,light],null,new W.Rect(x-s/2,y-s/2,s,s));
@@ -207,6 +315,78 @@ namespace FlyingEggs {
      g.DrawEllipse(Tint(color,power),null,new W.Point(x,y),2,2);
      g.DrawEllipse(Tint(M.Brushes.White,power),null,new W.Point(x,y),1,1);
    }
+   static void Peek(M.DrawingContext g,double x,double y,double sec,int which){
+     double u=(sec+(which==0?.22:2.68))%(which==0?4.7:5.4);
+     double t=Math.Max(0,Math.Min(1,Math.Min((u-.18)/.85,(3.78-u)/.47)));
+     double rise=t*t*(3-2*t);
+     var port=new W.Point(x,y);
+     g.DrawEllipse(M.Brushes.SlateGray,null,port,17,6);
+     g.DrawEllipse(M.Brushes.Black,null,port,15,4);
+     if(rise<=0)return;
+     int jaw=(int)(7.9*Math.Pow(.5-.5*Math.Cos(3.9*u),4));
+     g.PushClip(new M.RectangleGeometry(new W.Rect(x-22,y-49,44,50)));
+     g.PushTransform(new M.RotateTransform((which==0?-1:1)*(7+9*Math.Sin(u*2.4)),x,y));
+     Sprite(g,A.Aliens[which*8+jaw],x,y+22-39*rise,.71);
+     g.Pop();g.Pop();
+     if(t>.38)for(int side=-1;side<=1;side+=2)
+       for(int j=0;j<3;j++){
+         double tip=x+side*(10+3*j);
+         g.DrawLine(new M.Pen(M.Brushes.SlateGray,2.6),new W.Point(tip-side*2,y-5),new W.Point(tip,y));
+         g.DrawLine(new M.Pen(M.Brushes.Wheat,1.4),new W.Point(tip,y),new W.Point(tip-side,y+4-j));
+       }
+   }
+   static void Castaway(M.DrawingContext g,double sec,bool demo,double x,double y,double angle,double scale){
+     // Release in station coordinates, then coast independently in screen
+     // space with the transverse velocity inherited at the moment of escape.
+     for(int i=0;i<2;i++){
+       double age=sec-(i==0?.46:demo?2.57:9.1);
+       double life=demo?2.54:5.8;
+       if(age<0||age>life)continue;
+       double elapsed=age/life,theta=(angle-9*age/(demo?5.2:23.5))*Math.PI/180;
+       double dx=15*Math.Cos(theta)+10*Math.Sin(theta),dy=15*Math.Sin(theta)-10*Math.Cos(theta);
+       double vx=i==0?158:-154,vy=i==0?-81:-95;
+       double fade=Math.Min(1,Math.Min(10*elapsed,(1-elapsed)*6));
+       DrawPiece(g,A.Floaters[i],x+scale*(dx+vx*elapsed),y+scale*(dy+vy*elapsed),
+         scale*.63,scale*.63,(i==0?-26:114)+(i==0?219:-313)*elapsed,fade);
+     }
+   }
+   static void Vent(M.DrawingContext g,double sec){
+     Sprite(g,A.Hull,0,0,1);
+     Peek(g,-33,-8,sec,0);Peek(g,29,18,sec,1);
+     // The vent is fixed to the breach. Ice crystals spread, then fade.
+     for(int i=0;i<30;i++){
+       double age=(sec*(1.27+.52*Rand(i,0,535))+i*.618)%1;
+       double x=15+age*(26+Rand(i,0,536)*29),y=-10-age*(40+Rand(i,0,538)*36);
+       double r=1.2+age*(1.5+Rand(i,0,541)*6);
+       var point=new W.Point(x,y);
+       g.DrawEllipse(Tint(M.Brushes.LightCyan,.32*(1-age)),null,point,r,r*1.24);
+       if(i%3==0)g.DrawEllipse(Tint(M.Brushes.White,1-age),null,point,.9,1.5);
+     }
+     Signal(g,15,-10,M.Brushes.LightCyan,.81+.17*Math.Sin(17*sec));
+     Signal(g,-41,1,M.Brushes.Red,Pulse(sec,1,0));
+   }
+   static void ChristmasLights(M.DrawingContext g,double sec){
+     // Alternate two circuits, retaining a little colour between flashes.
+     int n=0;
+     for(int end=-1;end<=1;end+=2){
+       for(int side=-1;side<=1;side+=2){
+         for(int i=0;i<5;i++)Bulb(g,side*(41+i*16),end*67-2,sec,n++);
+         for(int i=1;i<=3;i++)Bulb(g,side*110,end*16*i-2,sec,n++);
+       }
+       Bulb(g,-1,end*50,sec,n++);
+     }
+   }
+   static void Bulb(M.DrawingContext g,int x,int y,double sec,int index){
+     bool red=index%2==0;
+     double wave=Math.Cos(sec*Math.PI*1.12);
+     double power=.58+.42*Math.Tanh(3*(red?wave:-wave));
+     var color=red?M.Brushes.Red:M.Brushes.SpringGreen;
+     var pos=new W.Point(x,y);
+     g.DrawEllipse(Tint(color,.16*power),null,pos,8,8);
+     g.DrawEllipse(Tint(color,.35*power),null,pos,5,5);
+     g.DrawEllipse(Tint(color,.32+.68*power),null,pos,2.8,3.2);
+     g.DrawEllipse(Tint(M.Brushes.White,power),null,new W.Point(x-.4,y-.75),1.3,1.5);
+   }
    static double Pulse(double sec,double period,double offset){
      double v=(sec+offset)%period;
      return Math.Max(0,1-Math.Abs(v-.17)/.17);
@@ -223,7 +403,7 @@ namespace FlyingEggs {
      return (int)(72*v*v*(3-2*v))%24;
    }
    internal static double Arrival(long pass){return pass*270000+65000+Rand(2,pass,178)*88000;}
-   internal static void Orbit(M.DrawingContext g,double w,double h,double ms,int preview=-1){
+   internal static void Orbit(M.DrawingContext g,double w,double h,double ms,int preview=-1,int season=0,Gravity field=null,Reservoir lake=null,double bottom=0){
      long pass=(long)(ms/270000);
      int id=preview>=0?preview:GuestIndex(pass);
      double t=preview>=0?ms/5200:(ms-Arrival(pass))/23500;
@@ -234,17 +414,29 @@ namespace FlyingEggs {
      double y=preview>=0?h*.5:h*(.22+Rand(9,pass,144)*.43+(t-.5)*.2);
      double angle=id==0?-18+9*t:id==1?19+t*8:id==3?-9+17*t:-17+41*t;
      double sec=t*(preview>=0?5.2:23.5);
+     if(id==6){
+       x=w*.74;y=h*(preview>=0?.45:.34);
+       if(preview<0){
+         double v=Math.Max(0,1-3*Math.Min(t,1-t));
+         x+=v*v*(w*.26+scale*154);
+         y+=h*(t-.5)*.18;
+       }
+       angle=-6+10*t;
+
+     }
+     bool bent=false;
+     if(field!=null&&field.Bend(g,300,pass,x,y,out bent))return;
      if(id==5){
        g.PushTransform(new M.TranslateTransform(x,y));
        g.PushTransform(new M.RotateTransform(-4+7*t));
        g.PushTransform(new M.ScaleTransform(scale,scale));
        Frankie(g,sec);
-       g.Pop();g.Pop();g.Pop();return;
+       g.Pop();g.Pop();g.Pop();if(bent)g.Pop();return;
      }
      var picture=id==2?A.Swimmer[(int)(sec*12)%48]:id==3?A.Wheels[WheelFrame(sec)]:A.Guests[id];
      g.PushTransform(new M.TranslateTransform(x,y));
      g.PushTransform(new M.RotateTransform(angle));
-     g.PushTransform(new M.ScaleTransform(id==3&&dir>0&&preview<0?-scale:scale,scale));
+     g.PushTransform(new M.ScaleTransform((id==3||id==7)&&dir>0&&preview<0?-scale:scale,scale));
      double bright=Lamps(sec);
      if(id==3&&bright>.02){
        var beam=new M.LinearGradientBrush(M.Color.FromArgb(0,255,245,212),M.Color.FromArgb((byte)(90*bright),255,246,198),0);
@@ -256,7 +448,20 @@ namespace FlyingEggs {
        g.DrawGeometry(beam,null,cone);
      }
      Sprite(g,picture,0,0,1,preview<0?.79:1);
-     if(id==0){
+     if(id>=6)Beacons(g,id,sec);
+     if(season==10&&id==2)Sprite(g,A.Skull,-8,-55,.89);
+     if(season==12&&id==2){
+       // Anchor the brim to the top of the visor, inside the suit transform.
+       g.PushTransform(new M.TranslateTransform(-6.5,-42));
+       g.PushTransform(new M.ScaleTransform(.62,.62));
+       Hat(g,1,sec*1000);
+       g.Pop();g.Pop();
+     }
+     if(id==0&&season==10){
+       Vent(g,sec);
+     }else if(id==0&&season==12){
+       ChristmasLights(g,sec);
+     }else if(id==0){
        Signal(g,-106,-65,M.Brushes.OrangeRed,Pulse(sec,2.3,0));
        Signal(g,104,61,M.Brushes.AliceBlue,Pulse(sec,2.3,1.15));
        Signal(g,-105,61,M.Brushes.AliceBlue,Pulse(sec,3.1,.7));
@@ -270,7 +475,10 @@ namespace FlyingEggs {
        Signal(g,87,-7,M.Brushes.Red,bright*.7);
      }
      g.Pop();g.Pop();g.Pop();
+     if(id==0&&season==10)Castaway(g,sec,preview>=0,x,y,angle,scale);
      if(id==4)DrawPiece(g,A.Helmet,x+scale*(72+42*t),y-scale*(39+29*t),scale,scale,-42-125*t,preview<0?.7:1);
+     if(id==6)Strike(g,w,h,t,x,y,scale,angle,pass,preview>=0,lake,bottom>0?bottom:h);
+     if(bent)g.Pop();
    }
  }
 }

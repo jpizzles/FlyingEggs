@@ -131,7 +131,7 @@
        <CheckBox Name="Angles" Content="Vary angles"/>
        <CheckBox Name="Calm" Content="Slow flight"/>
        <CheckBox Name="Stars" Content="Shooting stars"/>
-       <CheckBox Name="Fun" Content="Background fun" ToolTip="A passing space station, satellite, astronaut, Roadster, frozen astronaut or Frankie."/>
+       <CheckBox Name="Fun" Content="Background fun" ToolTip="Occasional visitors, space flybys and black holes."/>
        <CheckBox Name="Holidays" Content="Holidays" ToolTip="October brings monsters, green yolk and a witch. In December, watch for Christmas hats."/>
      </StackPanel>
     </Grid>
@@ -139,6 +139,7 @@
     <Grid>
      <TextBlock FontWeight="SemiBold" Text="Collision chance" VerticalAlignment="Center"/>
      <TextBlock Name="Percent" FontWeight="Bold" Foreground="#FFCB62" Margin="142,0,0,0" VerticalAlignment="Center"/>
+     <Button Name="Hole" Content="Black hole" FontSize="13" Padding="9,5" HorizontalAlignment="Right" Margin="0,0,250,0"/>
      <Button Name="Visit" Content="Preview visitor" FontSize="13" Padding="12,5" HorizontalAlignment="Right" Margin="0,0,122,0"/>
      <Button Name="Demo" Content="Preview crash" FontSize="13" Padding="12,5" HorizontalAlignment="Right"/>
     </Grid>

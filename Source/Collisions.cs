@@ -18,7 +18,7 @@ namespace FlyingEggs {
      if(pass%2==1&&Encounter(pass-1,chance))total++;
      return (int)((total*5+(uint)Seed%11)%11);
    }
-   static void Pair(DrawingContext g,double w,double h,double ms,long pass,double k,Options o,bool crash,bool demo,int sample,Reservoir lake,double bottom){
+   static void Pair(DrawingContext g,double w,double h,double ms,long pass,double k,Options o,bool crash,bool demo,int sample,Reservoir lake,double bottom,Gravity field=null){
      int style=demo?sample:CrashIndex(pass,o.Chance);
      // Plan the approach backwards from tangency. A faster egg overtakes
      // the leader in one-way mode. In two-way mode they meet head on.
@@ -41,6 +41,14 @@ namespace FlyingEggs {
          double u=(ms-j*2250-Rand(j,pass,45)*1150)/(12450+Rand(j,pass,72)*120);
          x=X(w,42*k,course,u);
          y=Alt(j==0?1:7,pass,u,o.Angles)*h;
+       }
+       if(field!=null){
+         bool held=field.Has(10+j,pass);
+         if((held||!crash||t<0)&&field.Swallow(g,j+10,pass,x,y,k/4,WingStyle(j+10,pass),course))continue;
+         if(crash&&t>=0&&field.Has(11-j,pass)){
+           Bird(g,A.Whole,x,y,k/4,course,Beat(ms,j+10,WingStyle(j+10,pass)),0,0,WingStyle(j+10,pass));
+           continue;
+         }
        }
        if(crash&&t>=0){
          Break(g,end,level,carry,k,h,t,pass,j,style,bottom,lake,course,Beat(ms-1000*t,j+10,WingStyle(j+10,pass)));continue;

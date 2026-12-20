@@ -9,7 +9,7 @@ A pixel-art screen saver for Windows 11 x64. Winged eggs sail through the dark, 
 ## Try it first
 
 1. Download the **Windows ZIP** above and extract the entire folder.
-2. Open **Settings.cmd**. Drag the size sliders to see the egg or toaster up close. Click **Preview crash** repeatedly to step through all 11 impacts. **Preview visitor** shows each of the six visitors.
+2. Open **Settings.cmd**. Drag the size sliders to see the egg or toaster up close. Click **Preview crash** repeatedly to step through all 11 impacts. **Preview visitor** shows each of the eight visitors. Select **Black hole** for a close look at the pull.
 3. Choose **Full screen** to try it on all connected displays. Move the mouse or press Escape to return. Select **Save** to keep your settings.
 
 ## Make it your screen saver
@@ -27,10 +27,15 @@ Keep the extracted folder. **Preview.cmd** shows your saved configuration full s
 - **Cracks and collisions** — Twelve different fractures leak yolk. Collisions are independent of cracked eggs. At 30% a pair crashes about once every 53 seconds at normal speed. Set the chance to zero or turn off egg collisions for a peaceful flight.
 - **Collect yolk** — Splashes feed a gently moving pool that stays within the bottom 5% of each display. It clears ten minutes after the first splash. Turn collection off to keep just the individual splashes.
 - **Night sky** — Switch twinkling stars, shooting stars and background visitors on or off separately. Turn all three off for a plain sky.
-- **Background fun** — One visitor passes every three to six minutes at normal speed. Watch for the station’s blinking lights, a glint on a Starlink panel, a waving astronaut, a red Tesla Roadster with spinning wheels and flashing headlights, a frozen astronaut drifting apart from a loose helmet, or Frankie tugging on a strip of bacon.
-- **Holidays** — In December, a few eggs wear bobbing Santa hats, striped elf hats or knit caps. October brings stitched monsters, mummies and a witch on a broom. Leave Cracked eggs on for rotten shells and sticky green yolk. Turn Holidays off to skip both seasons. The calendar uses your local date.
+- **Background fun** — One visitor passes every three to six minutes at normal speed. Watch for the station’s blinking lights, a glint on a Starlink panel, a waving astronaut, a red Tesla Roadster with spinning wheels and flashing headlights, a frozen astronaut drifting apart from a loose helmet, Frankie tugging on a strip of bacon, the Enterprise or the Death Star. The Death Star brings a target egg, charges its beam and fires. Turn off Background fun to skip visitors and black holes.
+- **Black holes** — At irregular intervals, a small patch of the sky pulls nearby objects into a spiral. Captured eggs crack and spill yolk into the disk. Objects beyond its reach keep flying.
+- **Holidays** — In December, a few eggs wear bobbing Santa hats, striped elf hats or knit caps. October brings stitched monsters, mummies and a witch on a broom. Leave Cracked eggs on for rotten shells and sticky green yolk. Turn Holidays off to skip both seasons. The calendar uses your local date. With Background fun on, look for red and green lights and a Santa hat in December. In October, a masked astronaut passes a leaking station with creatures in the hatches and drifting cartoon body parts.
 
-![International Space Station, satellite, spacewalker, Roadster, frozen astronaut and Frankie](Media/visitors.png)
+![International Space Station, satellite, spacewalker, Roadster, frozen astronaut, Frankie, Death Star and Enterprise](Media/visitors.png)
+
+![The Death Star fires](Media/laser.png)
+
+![An egg caught at the edge of the black hole](Media/gravity.png)
 
 ![All ten pairs of wings](Media/wings.png)
 

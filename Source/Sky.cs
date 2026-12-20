@@ -48,7 +48,7 @@ namespace FlyingEggs {
    static SolidColorBrush Tint(SolidColorBrush brush,double alpha){
      var c=brush.Color;c.A=(byte)(255*Math.Max(0,Math.Min(1,alpha)));return new SolidColorBrush(c);
    }
-   static void Meteor(DrawingContext g,double w,double h,double time){
+   static void Meteor(DrawingContext g,double w,double h,double time,Gravity field){
      long pass=(long)(time/5300);
      double t=(time-StarTime(pass))/1050;
      if(t<0||t>=1)return;
@@ -58,6 +58,8 @@ namespace FlyingEggs {
      double dx=dir*distance,dy=h*(.14+.17*Rand(6,pass,94));
      double x=w*.5+(.5-Rand(4,pass,94))*(w-distance)*.76+(t-.5)*dx;
      double y=h*(.08+Rand(3,pass,94)*.55)+t*dy;
+     bool bent=false;
+     if(field!=null&&field.Bend(g,301,pass,x,y,out bent))return;
      double fade=Math.Min(1,Math.Min(t*7,(1-t)*4));
      for(int i=0;i<42;i++){
         double f=i/42.0,px=x-f*dx*.29,py=y-f*dy*.29;
@@ -70,12 +72,13 @@ namespace FlyingEggs {
      g.DrawRectangle(Tint(Brushes.LightBlue,fade),null,new Rect(x-1.5*r,y-.55*k,3*r,1.1*k));
      g.DrawRectangle(Tint(Brushes.LightBlue,fade),null,new Rect(x-.55*k,y-1.5*r,1.1*k,3*r));
      g.DrawRectangle(Tint(Brushes.White,fade),null,new Rect(x-2*k,y-2*k,k*4,k*4));
+     if(bent)g.Pop();
    }
    internal static double Pop(double t){
      double u=(t-6200)/1130;
      return u<=0||u>=1?0:4*u*(1-u);
    }
-   static void Distance(DrawingContext g,double w,double h,double time,double unit,Options o,int season){
+   static void Distance(DrawingContext g,double w,double h,double time,double unit,Options o,int season,Gravity field){
      // Spaced layers of smaller eggs and toast move more slowly in the distance.
      int count=Math.Max(0,o.Count-8);
      for(int j=0;j<count;j++){
@@ -89,23 +92,31 @@ namespace FlyingEggs {
        if(j%2==0){
          bool cracked=o.Cracked&&(j+pass)%3==0;
          int look=Costume(season,i,pass,cracked),family=WingStyle(i,pass);
+         if(field!=null&&field.Swallow(g,i,pass,x,y,scale,family,dir))continue;
          Bird(g,Shell(look,cracked,(int)((i+pass*5)%12)),x,y,scale,dir,Beat(time,i,family),0,0,family,look,time);
        }
-       else Sprite(g,o.Char(j,pass)?A.Charred:A.Slice,x,y,scale);
+       else{
+         bool bent=false;
+         if(field!=null&&field.Bend(g,i,pass,x,y,out bent))continue;
+         Sprite(g,o.Char(j,pass)?A.Charred:A.Slice,x,y,scale);
+         if(bent)g.Pop();
+       }
      }
    }
    internal static BitmapSource Model(Options o,long pass){
      return o.Style==1||o.Style==2&&pass%2==1?A.Modern:A.Machine;
    }
-   internal static void Visitor(DrawingContext g,double w,double h,double time,double unit,Options o){
+   internal static void Visitor(DrawingContext g,double w,double h,double time,double unit,Options o,Gravity field=null){
      if(!o.Toasters)return;
      long pass=(long)(time/43000);
      double t=time%43000;
      if(t>=13500)return;
      double dir=Dir(13,o.Direction),u=t/13500;
      double x=X(w,45*unit,dir,u),y=h*(.28+.44*Rand(2,pass,89)+(o.Angles?.21*(u-.5):0));
-     double pop=Pop(t);
+     double pop=Pop(t);bool bent=false;
+     if(field!=null&&field.Bend(g,302,pass,x,y,out bent))return;
      Bird(g,Model(o,pass),x,y+unit*1.8*pop,unit*.245,dir,Beat(time,17,WingStyle(17,pass)),pop,o.Char(0,pass)?2:1,WingStyle(17,pass));
+     if(bent)g.Pop();
    }
  }
 }

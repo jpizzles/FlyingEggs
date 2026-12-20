@@ -30,13 +30,15 @@ namespace FlyingEggs {
     var plate=new RenderTargetBitmap(1400,448,96,96,PixelFormats.Pbgra32);plate.Render(wings);Flight.Write(plate,"wings.png");
     var space=new DrawingVisual();
     using(var g=space.RenderOpen()){
-      g.DrawRectangle(Brushes.Black,null,new System.Windows.Rect(0,0,1680,255));Flight.Sky(g,1680,255,3350);
+      g.DrawRectangle(Brushes.Black,null,new System.Windows.Rect(0,0,2240,255));Flight.Sky(g,2240,255,3350);
       for(int i=0;i<Flight.Visitors.Length;i++){
         g.PushTransform(new TranslateTransform(280*i-65,12));
-        Flight.Orbit(g,410,230,2600,i);g.Pop();
+        if(i==6)Flight.Sprite(g,Flight.A.Guests[6],205,115,1);
+        else Flight.Orbit(g,410,230,2600,i);
+        g.Pop();
       }
     }
-    var atlas=new RenderTargetBitmap(1680,255,96,96,PixelFormats.Pbgra32);atlas.Render(space);Flight.Write(atlas,"visitors.png");
+    var atlas=new RenderTargetBitmap(2240,255,96,96,PixelFormats.Pbgra32);atlas.Render(space);Flight.Write(atlas,"visitors.png");
     var pup=new DrawingVisual();
     using(var g=pup.RenderOpen()){
       g.DrawRectangle(Brushes.Black,null,new System.Windows.Rect(0,0,860,432));

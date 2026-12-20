@@ -7,7 +7,8 @@ namespace FlyingEggs {
  internal sealed partial class Art {
    internal BitmapSource[] Caps=new BitmapSource[3],Monster=new BitmapSource[2],
      SlimeDrip=new BitmapSource[12],SlimeShell=new BitmapSource[12],SlimeSpread=new BitmapSource[30];
-   internal BitmapSource Slime,Witch,Pom,Rotten;
+   internal BitmapSource Slime,Pom,Rotten;
+   internal readonly BitmapSource[] Witch=new BitmapSource[64];
    static readonly int[] venom=Colors("0c1110 102315 153119 1b4119 274b13 3b5e10 527716 709516 91b81a bbdc22 dbf54c f1ffb1");
    static readonly int[] rot=Colors("160f18 2d191e 493325 64412b 735735 898045 a49a5a ceb674 e6d18e f4e7b7");
    static BitmapSource Spoiled(){
@@ -75,7 +76,16 @@ namespace FlyingEggs {
        return Pick(linen,f);
      },delegate(Graphics g){
        if(mummy){
-         Poly(g,0x221629,16,63,84,42,87,65,21,81);
+         // A continuous wrap crosses the face and tucks under the top band.
+         Stroke(g,0x70523b,18,14,72,49,64,89,51);
+         Stroke(g,0xd9bc8f,15,14,71,49,63,89,50);
+         Stroke(g,0xfdebc2,4,15,66,49,58,86,46);
+         Stroke(g,0xb79169,1,16,74,50,66,89,53);
+         Stroke(g,0xf6dbad,2,18,70,52,62,83,52);
+         for(int j=0;j<15;j++){
+           int x=23+j*4,y=74-j;
+           Stroke(g,0xffedc8,1,x,y,x+1,y+2+j%3);
+         }
          Stroke(g,0x91715c,17,14,84,54,99,94,105);
          Stroke(g,0xe1c79c,13,14,84,54,99,94,105);
          Stroke(g,0xffedc0,3,14,81,54,96,94,102);
@@ -92,23 +102,28 @@ namespace FlyingEggs {
          Poly(g,0x24172f,13,54,17,22,32,13,72,11,91,24,98,55,82,38,78,48,68,32,62,41,53,35,41,47,38,38,24,50,23,41);
          Stroke(g,0x4f3956,4,23,23,36,18,71,17,85,26);
          for(int i=0;i<11;i++)Stroke(g,0x523856,2,28+i*5,18,24+i*5,31+i%4);
-         Stroke(g,0xd0e784,2,26,93,44,99,65,95);
-         Stroke(g,0x352336,2,23,90,44,96,63,92);
-         for(int i=0;i<5;i++)Stroke(g,0x342139,2,28+i*7,89,25+i*7,99);
-         Stroke(g,0x423248,2,66,46,85,82);
-         for(int i=0;i<4;i++)Stroke(g,0x291530,2,66+4*i,54+7*i,75+4*i,49+7*i);
-         foreach(int x in new[]{1,90}){
-           Box(g,0x221c35,x,80,20,13);Box(g,0x7a80a0,x+1,82,18,9);
-           Box(g,0xf2f2fb,x+1,83,18,3);Box(g,0x363552,x+7,81,2,12);
-         }
+         // The shell faces left. Bird mirrors the entire profile on the return flight.
+         Stroke(g,0x423248,3,52,42,61,55,58,65,65,73);
+         Stroke(g,0xc0d87c,1,54,41,63,55,60,65,67,73);
+         for(int i=0;i<4;i++)Stroke(g,0x291530,2,51+i*2,50+i*7,61+i*2,46+i*7);
+         Box(g,0x221c35,90,80,20,13);Box(g,0x7a80a0,91,82,18,9);
+         Box(g,0xf2f2fb,91,83,18,3);Box(g,0x363552,97,81,2,12);
+
+         // A heavy brow, a single forward pupil and a short, stitched lip.
+         Orb(g,0x47542d,14,49,32,30);
+         Orb(g,0x29172a,15,51,29,26);
+         Orb(g,0xffe796,18,54,23,20);
+         Orb(g,0xfff6c6,18,55,21,16);
+         Orb(g,0x1c1727,18,55,12,18);
+         Orb(g,0xffffff,20,59,4,4);
+         Poly(g,0x382034,12,53,42,45,48,49,29,57,13,60);
+         Stroke(g,0x657d3c,2,17,50,39,43);
+         Poly(g,0x263024,12,69,3,79,5,83,18,83);
+         Poly(g,0x9bb951,14,70,7,79,19,80);
+         Stroke(g,0xd0e784,2,16,95,34,94,43,98);
+         Stroke(g,0x352336,3,14,92,35,91,45,95);
+         for(int i=0;i<3;i++)Stroke(g,0x342139,2,21+i*8,87,19+i*8,96);
        }
-       foreach(int x in new[]{31,60}){
-         int y=mummy?(x==31?61:54):59;
-         Orb(g,0x46302a,x-5,y-5,24,22);
-         Orb(g,0x29172a,x-3,y-3,20,18);Orb(g,mummy?0xffab1c:0xfff3b9,x,y,13,12);
-         Orb(g,0x1c1727,x+2,y+2,7,9);Orb(g,0xffffff,x+1,y+2,3,3);
-       }
-       if(!mummy)Stroke(g,0x382034,5,22,53,44,58,53,58,71,50);
      });
    }
    static readonly int[] moss=Colors("172536 2b4038 477642 699f42 8dbc52 b8db6c e5f992");
@@ -145,20 +160,64 @@ namespace FlyingEggs {
      Rotten=Spoiled();Slime=Mutate(Bead,false);
      for(int i=0;i<12;i++){SlimeDrip[i]=Mutate(Drips[i],false);SlimeShell[i]=Mutate(Cracks[i],true);}
      for(int i=0;i<30;i++)SlimeSpread[i]=Mutate(Spread[i],false);
-     Witch=Pixels(230,128,null,delegate(Graphics g){
+     for(int i=0;i<Witch.Length;i++)Witch[i]=Ride(i*Math.PI*2/Witch.Length);
+   }
+   // Each strip is fixed at the seam. A wave takes longer to reach the hem
+   // than the collar, and a second, shorter ripple runs along the lining.
+   static int Billow(double u,double phase){
+     double wave=2*phase-5*u;
+     return (int)Math.Round(u*(13*Math.Sin(wave)+4*Math.Sin(3*phase-8*u)+3*Math.Cos(phase-3*u)));
+   }
+   static void Cape(Graphics g,double phase){
+     Point[] hem=new Point[54];
+     for(int i=0;i<=26;i++){
+       double u=i/26.0;
+       int x=87+i*5;
+       hem[i]=new Point(x,47-(int)(19*u)+Billow(u,phase));
+       hem[53-i]=new Point(x,95-(int)(66*u)+Billow(u,phase-.22)+(int)(7*Math.Sin(10*u)*u));
+     }
+     using(var b=new SolidBrush(C(0x281739)))g.FillPolygon(b,hem);
+     for(int layer=0;layer<4;layer++){
+       int length=new[]{24,21,25,18}[layer];
+       var strip=new Point[2*(length+1)];
+       for(int i=0;i<=length;i++){
+         double u=i/26.0,fade=1-i/(double)length;
+         int y=49-(int)(18*u)+Billow(u,phase-.08*layer)+(int)((1-u)*8*layer);
+         strip[i]=new Point(87+5*i,y);
+         strip[strip.Length-1-i]=new Point(87+5*i,y+(int)((layer==0?24:14)*fade));
+       }
+       using(var b=new SolidBrush(C(new[]{0x71379a,0x4f266d,0xa23e83,0x542363}[layer])))g.FillPolygon(b,strip);
+     }
+     var seam=new Point[27];Array.Copy(hem,seam,27);
+     using(var p=new Pen(C(0xcf78e0),2))g.DrawLines(p,seam);
+   }
+   static BitmapSource Ride(double phase){
+     return Pixels(234,166,null,delegate(Graphics g){
+       g.TranslateTransform(2,22);
        Poly(g,0x994020,148,86,218,56,201,74,227,68,208,84,219,92,169,101);
-       for(int n=0;n<8;n++)Stroke(g,n%2==0?0xffc446:0xe17e2c,2,159,87,182,79+n*2,210+n%3*4,64+n*4);
+       for(int n=0;n<8;n++)Stroke(g,n%2==0?0xffc446:0xe17e2c,2,159,87,182,79+n*2,210+n%3*4,64+n*4+(int)(3*Math.Sin(phase*3+n*.3)));
        Stroke(g,0x633326,9,5,112,168,85);Stroke(g,0xffac49,2,5,110,168,83);
        Stroke(g,0xa93423,9,163,78,166,95);Stroke(g,0xffcf75,3,164,78,167,95);
-       Poly(g,0x3d1e57,58,69,98,52,131,43,175,48,208,25,193,52,152,74,136,86,88,100);
-       Poly(g,0x783583,66,76,93,52,165,52,195,36,180,52,130,68,122,86,87,92);
-       Stroke(g,0xc763b9,3,100,57,144,58,173,52);
+       Cape(g,phase);
+       Poly(g,0x3d1e57,58,69,93,46,118,65,135,87,88,100);
+       Poly(g,0x71379a,66,76,93,52,111,64,122,86,87,92);
+       Stroke(g,0xc763b9,3,94,55,106,63,117,82);
+       Stroke(g,0x2a163d,7,77,79,103,64);
+       Box(g,0xffc554,89,66,11,10);Box(g,0x713047,92,68,5,5);
        Orb(g,0xa5bc48,51,38,37,37);Poly(g,0xa5bc48,58,53,34,63,39,54,37,68,62,65);
        Orb(g,0xffefb2,53,49,10,10);Orb(g,0x201128,54,51,5,6);
        Stroke(g,0x302032,2,45,45,65,50);Stroke(g,0x302032,2,48,66,57,64,62,62);
-       for(int i=0;i<6;i++)Stroke(g,i%2==0?0xe25b22:0xff9c24,5,77+i,40,89+i*3,60-i*2,121+i*3,49-i*2);
-       Poly(g,0x352153,21,47,52,29,64,5,98,6,109,15,80,14,94,30,122,37,81,46);
-       Poly(g,0x753899,47,36,61,23,68,8,91,7,75,13,79,34);
+       for(int i=0;i<6;i++){
+         int tip=(int)(8*Math.Sin(phase*3-2+i*.53)+3*Math.Sin(phase*4));
+         using(var p=new Pen(C(i%2==0?0xe25b22:0xffac35),4))
+           g.DrawBezier(p,76+i,39,87,71-i*3,110,38-i*3-tip/2,127+i*3,45-i*2+tip);
+       }
+       // Tall crown with a flexible trailing point. Keep the brim on her head.
+       int bend=(int)(5*Math.Sin(phase*2+.7)),end=(int)(10*Math.Sin(phase*2-.55)+3*Math.Sin(phase*3));
+       Poly(g,0x251438,21,47,52,29,65,2,85,-7+bend,108,-3+end,127,9+end,101,7+end,82,9+bend,94,30,122,37,81,46);
+       Poly(g,0x753899,47,36,61,23,68,4,85,-4+bend,106,end,120,6+end,99,4+end,76,8+bend,79,34);
+       Stroke(g,0xcd8bd4,2,59,21,68,4,85,-5+bend,105,end);
+       Stroke(g,0x824797,3,24,46,58,35,94,31,118,36);
        Stroke(g,0xe96a20,6,54,31,87,25);Box(g,0xffc323,63,23,12,11);Box(g,0x522244,66,25,6,6);
        Stroke(g,0x40225a,12,90,66,53,80,38,104);Orb(g,0xb3c651,30,97,14,12);
        Stroke(g,0x9663ac,3,89,60,52,76,34,96);
@@ -190,13 +249,31 @@ namespace FlyingEggs {
      Sprite(g,A.Pom,x+(look==3?4:2)*tip,y+4*tip,1);
      g.Pop();
    }
-   internal static void WitchPass(M.DrawingContext g,double w,double h,double time){
-     long pass=(long)(time/115000);
-     double t=(time-pass*115000-27000-47000*Rand(1,pass,433))/3550;
+   internal static double WitchStart(long pass){return pass*115000+27000+47000*Rand(1,pass,433);}
+   internal static double WitchDuration(long pass){return 4250+950*Rand(4,pass,435);}
+   // A dive followed by a longer pull-out. Pitch follows the tangent to the
+   // path. A little extra speed near the bottom carries her up the far side.
+   internal static void FlyBy(M.DrawingContext g,double w,double h,double t,long pass,double zoom=1,Gravity field=null){
      if(t<0||t>1)return;
-     double s=Math.Min(w/1640,h/850),x=w+125*s-(w+250*s)*t;
-     double y=h*(.17+.12*Rand(2,pass,434)+.046*Math.Sin(8*t));
-     DrawPiece(g,A.Witch,x,y,s,s,-6*Math.Cos(8*t),1);
+     double s=Math.Min(w/1640,h/850)*zoom;
+     double u=t-.024*Math.Sin(2*Math.PI*t);
+     double entry=.19+.17*Rand(2,pass,434),exit=.17+.21*Rand(3,pass,434);
+     double dip=.23+.27*Rand(5,pass,434),low=.37+.23*Rand(6,pass,434);
+     double q=(u-low)/(u<low?low:1-low);
+     double altitude=entry+(exit-entry)*u+dip*(1-q*q)*(1-q*q);
+     double slope=exit-entry-4*dip*q*(1-q*q)/(u<low?low:1-low);
+     double x=w+150*s-(w+300*s)*u,y=h*altitude;
+     double pitch=-Math.Atan2(h*slope,w+300*s)*180/Math.PI;
+     double seconds=t*WitchDuration(pass)/1000;
+     int frame=(int)((seconds*.65+.24*u+Rand(7,pass,436))*A.Witch.Length)%A.Witch.Length;
+     bool bent=false;
+     if(field!=null&&field.Bend(g,303,pass,x,y,out bent))return;
+     DrawPiece(g,A.Witch[frame],x,y,s,s,.82*pitch+2.5,1);
+     if(bent)g.Pop();
+   }
+   internal static void WitchPass(M.DrawingContext g,double w,double h,double time,Gravity field=null){
+     long pass=(long)(time/115000);
+     FlyBy(g,w,h,(time-WitchStart(pass))/WitchDuration(pass),pass,1,field);
    }
  }
 }

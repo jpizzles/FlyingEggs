@@ -108,7 +108,7 @@ namespace FlyingEggs {
    static double X(double w,double off,double dir,double progress){
      return w/2+dir*(progress-.5)*(w+2*off);
    }
-   internal static void Scene(DrawingContext g,double w,double h,double time, Options o,bool demo=false,int sample=0,Reservoir lake=null,double elapsed=0,int month=0){
+   internal static void Scene(DrawingContext g,double w,double h,double time, Options o,bool demo=false,int sample=0,Reservoir lake=null,double elapsed=0,int month=0,Gravity field=null){
      if(w<1||h<1)return;
      g.DrawRectangle(Brushes.Black,null,new Rect(0,0,w,h));
      double baseSize=Math.Min(h/240,w/320)*1.13;
@@ -117,18 +117,21 @@ namespace FlyingEggs {
      if(lake!=null)lake.Begin(w,h,elapsed,o.Collect);
      double bottom=h-(lake==null?0:lake.Level);
      double floor=bottom-unit*4;
-     if(o.Night)Sky(g,w,h,time);
+     if(demo||!o.Fun)field=null;
+     if(field!=null)field.Begin(w,h,time,unit,o);
+     if(o.Night)Sky(g,w,h,time,field);
+     if(field!=null)field.Paint(g);
      if(demo){
        Pair(g,w,h,time,sample,unit,o,true,true,sample,lake,bottom);
        if(lake!=null)lake.Paint(g);
        return;
      }
      int season=o.Holidays?(month==0?DateTime.Now.Month:month):0;
-     if(season==10)WitchPass(g,w,h,time);
-     if(o.Fun)Orbit(g,w,h,time);
-     if(o.Stars)Meteor(g,w,h,time);
-     Distance(g,w,h,time,unit,o,season);
-     Visitor(g,w,h,time,baseSize*o.ToasterSize/100,o);
+     if(season==10)WitchPass(g,w,h,time,field);
+     if(o.Fun)Orbit(g,w,h,time,-1,season,field,lake,bottom);
+     if(o.Stars)Meteor(g,w,h,time,field);
+     Distance(g,w,h,time,unit,o,season,field);
+     Visitor(g,w,h,time,baseSize*o.ToasterSize/100,o,field);
      long pass=(long)(time/16000);
      bool collide=o.Collisions&&Encounter(pass,o.Chance);
      for(int i=0;i<8;i++){
@@ -145,7 +148,10 @@ namespace FlyingEggs {
        double scale=k/4;
        double x=X(w,off,dir,u),y=Alt(i,c,u,o.Angles)*h;
        if(i==2||i==6){
-         Sprite(g,o.Char(i/4,c)?A.Charred:A.Slice,x,y,scale);continue;
+         bool bent=false;
+         if(field!=null&&field.Bend(g,i,c,x,y,out bent))continue;
+         Sprite(g,o.Char(i/4,c)?A.Charred:A.Slice,x,y,scale);
+         if(bent)g.Pop();continue;
        }
        bool cracked=o.Cracked && Cracks(i,c);
        int pattern=(int)((i*7+c*5+((uint)Seed%12))%12);
@@ -153,6 +159,7 @@ namespace FlyingEggs {
        bool green=look>=6;
        if(look==7)pattern=0;
        int family=WingStyle(i,c);
+       if(field!=null&&field.Swallow(g,i,c,x,y,scale,family,dir))continue;
        Bird(g,Shell(look,cracked,pattern),x,y,scale,dir,Beat(time,i,family),0,0,family,look,time);
        if(!cracked)continue;
        double rel=delay+Release(i,c)*crossing/period;
@@ -193,7 +200,7 @@ namespace FlyingEggs {
          }
        }
      }
-     Pair(g,w,h,time-pass*16000,pass,unit,o,collide,demo,sample,lake,bottom);
+     Pair(g,w,h,time-pass*16000,pass,unit,o,collide,demo,sample,lake,bottom,field);
      if(lake!=null)lake.Paint(g);
    }
    protected override void OnRender(DrawingContext g){
@@ -203,15 +210,16 @@ namespace FlyingEggs {
      if(now<FocusUntil){
        double w=ActualWidth,h=ActualHeight;
        g.DrawRectangle(Brushes.Black,null,new Rect(0,0,w,h));
+       if(FocusItem==3){HoleExample(g,w,h,11600-(FocusUntil-now),exampleHole,Opt);return;}
        if(Opt.Night)Sky(g,w,h,ms);
-       if(FocusItem==2){Orbit(g,w,h,5200-(FocusUntil-now),Guest);return;}
+       if(FocusItem==2){Orbit(g,w,h,5200-(FocusUntil-now),Guest,Opt.Holidays?DateTime.Now.Month:0);return;}
        bool machine=FocusItem==1;
        double scale=Math.Min(h/440,w/560)*(machine?Opt.ToasterSize:Opt.EggSize)/100;
        Bird(g,machine?Model(Opt,0):A.Cracks[(int)(ms/850)%12],w*.5,h*.5,scale,Opt.Direction==1?1:-1,Beat(ms,0,(int)(ms/850)%10),0,0,(int)(ms/850)%10);
        return;
      }
      bool demo=now<DemoUntil;
-     Scene(g,ActualWidth,ActualHeight,demo?11750-(DemoUntil-now):double.IsNaN(Time)?ms+Offset:Time,Opt,demo,Example,demo?null:pool,now-born);
+     Scene(g,ActualWidth,ActualHeight,demo?11750-(DemoUntil-now):double.IsNaN(Time)?ms+Offset:Time,Opt,demo,Example,demo?null:pool,now-born,0,gravity);
    }
    internal static BitmapSource Shot(int w,int h,double time,Options o){
      var v=new DrawingVisual();RenderOptions.SetBitmapScalingMode(v,BitmapScalingMode.NearestNeighbor);

@@ -29,6 +29,84 @@ namespace FlyingEggs {
     if(a.PixelWidth!=b.PixelWidth||a.PixelHeight!=b.PixelHeight)return false;
     int[] x=Pix(a),y=Pix(b);for(int i=0;i<x.Length;i++)if(x[i]!=y[i])return false;return true;
   }
+  static BitmapSource VisitFrame(int id,int season,double ms){
+    var layer=new DrawingVisual();
+    using(var g=layer.RenderOpen())Flight.Orbit(g,480,200,ms,id,season);
+    var b=new RenderTargetBitmap(480,200,96,96,PixelFormats.Pbgra32);b.Render(layer);return b;
+  }
+  static void HolidayChecks(){
+    var art=Flight.A;
+    for(int i=0;i<64;i++){
+      Check(!Equal(art.Witch[i],art.Witch[(i+1)%64]),"wind animation");
+      int[] a=Pix(art.Witch[i]);int w=art.Witch[i].PixelWidth;
+      for(int j=0;j<a.Length;j++)if(a[j]!=0&&(j<w||j>=a.Length-w||j%w==0||j%w==w-1))throw new Exception("witch clipped");
+    }
+    var frank=Pix(art.Monster[0]);var mummy=Pix(art.Monster[1]);
+    Check(Array.IndexOf(mummy,unchecked((int)0xff1c1727))<0,"no mummy pupils");
+    for(int facing=-1;facing<=1;facing+=2){
+      for(int pose=0;pose<320;pose++){
+        var layer=new DrawingVisual();
+        using(var g=layer.RenderOpen())Flight.Bird(g,art.Monster[0],56,72,1,facing,pose%32,0,0,pose/32,4);
+        var b=new RenderTargetBitmap(112,144,96,96,PixelFormats.Pbgra32);b.Render(layer);
+        var px=Pix(b);
+        for(int yy=55;yy<73;yy++)for(int xx=18;xx<41;xx++){
+          int rgb=frank[yy*112+xx];
+          if(px[yy*112+(facing<0?xx:111-xx)]!=rgb)throw new Exception("eye covered "+pose);
+        }
+        Check(px[65*112+(facing<0?23:88)]==unchecked((int)0xff1c1727),"gaze");
+      }
+    }
+    for(int id=0;id<8;id++){
+      var plain=VisitFrame(id,0,1470);
+      Check(Equal(plain,VisitFrame(id,6,1470)),"ordinary orbit");
+      foreach(int month in new[]{10,12}){
+        Check(Equal(plain,VisitFrame(id,month,1470))==(id!=0&&id!=2),"seasonal visitors");
+      }
+    }
+    for(int slot=0;slot<8;slot++){
+      int id=Flight.GuestIndex(slot);
+      if(id!=0&&id!=2)continue;
+      var opt=new Options{Holidays=false};
+      double ms=Flight.Arrival(slot)+10800;
+      Check(Equal(DateShot(ms,opt,10),DateShot(ms,opt,12)),"flight holiday opt-out");
+      opt.Holidays=true;
+      Check(!Equal(DateShot(ms,opt,10),DateShot(ms,opt,12)),"flight holiday opt-in");
+    }
+    Console.WriteLine("Both directions, 320 poses, 64 wind frames and seasonal visitors passed.");
+  }
+  static void EventChecks(){
+    var field=new Flight.Gravity();var opt=new Options();
+    for(int tick=0;tick<=348;tick++){
+      var layer=new DrawingVisual();
+      using(var g=layer.RenderOpen())Flight.HoleExample(g,860,432,tick*1000.0/30,field,opt);
+    }
+    Check(field.Eggs==2&&field.Has(400,0)&&!field.Has(1,0)&&!field.Has(4,0),"local pull only");
+    int hits=0,total=0;
+    for(int slot=0;slot<18;slot++){
+      var well=new Flight.Gravity();
+      opt.Direction=slot%3;
+      double start=Flight.Gravity.Start(slot);
+      for(int tick=0;tick<110;tick++){
+        var layer=new DrawingVisual();
+        using(var g=layer.RenderOpen())Flight.Scene(g,1280,540,start+tick*100,opt,false,0,null,0,10,well);
+      }
+      if(well.Eggs>0)hits++;
+      total+=well.Eggs;
+    }
+    Console.WriteLine("Black hole passes with egg captures "+hits+"/18, eggs "+total);
+    Check(hits==18&&total<18*9,"gravity events");
+    var pool=new Reservoir();long pass=0;
+    while(Flight.GuestIndex(pass)!=6)pass++;
+    double impact=Flight.Arrival(pass)+23500*.565;
+    for(int frame=-60;frame<90;frame++){
+      double ms=impact+frame*1000.0/30;
+      pool.Begin(960,432,ms,true);
+      var layer=new DrawingVisual();
+      using(var g=layer.RenderOpen())Flight.Orbit(g,960,432,ms,-1,0,null,pool,432);
+    }
+    Check(pool.Level>0,"beam spills into reservoir");
+    Console.WriteLine("Live Death Star firing sequence and yolk collection passed.");
+  }
   [STAThread] static int Main(){
     try{
       Flight.Seed=4835;
@@ -49,6 +127,7 @@ namespace FlyingEggs {
       p.Item<CheckBox>("Collisions").IsChecked=false;p.Item<CheckBox>("Angles").IsChecked=false;
       p.Item<CheckBox>("Calm").IsChecked=true;p.Item<CheckBox>("Cracked").IsChecked=false;
       for(int j=0;j<Flight.Visitors.Length;j++){Click(p.Item<Button>("Visit"));Check(p.Preview.Guest==j&&p.Preview.FocusItem==2,"visitor preview");}
+      Click(p.Item<Button>("Hole"));Check(p.Preview.FocusItem==3,"black hole preview");
       p.Item<CheckBox>("Holidays").IsChecked=false;p.Item<CheckBox>("Fun").IsChecked=false;p.Item<CheckBox>("Night").IsChecked=false;
       p.Item<CheckBox>("Collect").IsChecked=false;
       p.Item<Slider>("Chance").Value=77;
@@ -111,13 +190,14 @@ namespace FlyingEggs {
       for(int a=1;a<8;a++)Check(seen[a]>0&&seen[a]<780,"seasonal variety");
       Check(Flight.Cycle[1]*4<Flight.Cycle[3]&&Flight.Cycle[6]*4<Flight.Cycle[7],"small wings beat faster");
       Check(!Equal(Flight.A.Slime,Flight.A.Bead)&&!Equal(Flight.A.SlimeSpread[22],Flight.A.Spread[22]),"green yolk splash");
+      HolidayChecks();EventChecks();
       int witchFrames=0;
       for(int tick=0;tick<115;tick++){
         var frame=new DrawingVisual();
         using(var g=frame.RenderOpen())Flight.WitchPass(g,800,400,tick*1000);
         if(!frame.ContentBounds.IsEmpty)witchFrames++;
       }
-      Check(witchFrames==3||witchFrames==4,"witch timing");
+      Check(witchFrames>=4&&witchFrames<=6,"witch timing");
       foreach(int month in new[]{10,12}){
         bool visited=false;
         for(int i=0;i<25&&!visited;i++){
@@ -143,7 +223,7 @@ namespace FlyingEggs {
       Check(!Equal(Flight.A.Swimmer[0],Flight.A.Swimmer[14]),"waving astronaut");
       var orbiters=new System.Collections.Generic.HashSet<int>();
       for(int i=0;i<Flight.Visitors.Length;i++)orbiters.Add(Flight.GuestIndex(i));
-      Check(orbiters.Count==6,"six unique visitors");
+      Check(orbiters.Count==8,"eight unique visitors");
       for(int i=0;i<Flight.Visitors.Length;i++){
         var frame=new DrawingVisual();
         using(var g=frame.RenderOpen())Flight.Orbit(g,480,176,2500,i);
