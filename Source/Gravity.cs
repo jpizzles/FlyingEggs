@@ -54,18 +54,13 @@ namespace FlyingEggs {
      internal int Eggs;
      long cycle=-1;
      static readonly BitmapSource disk=Art.Disk();
-     internal static double Start(long n){
-       double start=n*217000+45000+116000*Rand(0,n,802);
-       long orbit=(long)(start/270000);
-       int guest=GuestIndex(orbit);
-       if((guest==6||guest==9||guest==10||guest==11)&&start<Arrival(orbit)+24000&&start+13000>Arrival(orbit))start=Arrival(orbit)+26000;
-       return start;
+     internal void Reset(){
+       if(cycle!=-1){caught.Clear();cycle=-1;Eggs=0;Open=0;}
      }
      static double Smooth(double v){v=Math.Max(0,Math.Min(1,v));return v*v*(3-2*v);}
-     internal void Begin(double w,double h,double time,double unit,Options o,bool preview=false){
-       long n=preview?0:(long)(time/217000);
+     internal void Begin(double w,double h,double time,double unit,Options o,long n=0,double start=450,bool preview=false){
        if(time<Now||cycle!=n){caught.Clear();Eggs=0;cycle=n;}
-       Now=time;Age=time-(preview?450:Start(n));
+       Now=time;Age=time-start;
        Open=Smooth(Age/900)*Smooth((11000-Age)/1150);
        R=Math.Min(h,w)*.172;
        if(Open<=0)return;
@@ -77,7 +72,7 @@ namespace FlyingEggs {
          if(i==1||i==2||i>=4&&i-1>=o.Count-2)continue;
          double period=Duration(i);
          for(int j=0;j<6;j++){
-           double age=Start(n)+2200+j*1000+LaneOffset(i);
+           double age=start+2200+j*1000+LaneOffset(i);
            long c=(long)(age/period);
            double delay=Rand(i,c,73)*1020;
            double u=(age%period-delay)/(period-delay);
@@ -215,7 +210,7 @@ namespace FlyingEggs {
    }
    readonly Gravity gravity=new Gravity();
    internal static void HoleExample(DrawingContext g,double w,double h,double ms,Gravity field,Options opt){
-     field.Begin(w,h,ms,1,opt,true);
+     field.Begin(w,h,ms,1,opt,preview:true);
      field.Paint(g);
      if(opt.Night)Sky(g,w,h,ms,field);
      if(opt.Stars)Meteor(g,w,h,ms,field,true);

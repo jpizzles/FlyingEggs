@@ -324,7 +324,6 @@ namespace FlyingEggs {
      Sprite(g,A.Pom,x+(look==3?4:2)*tip,y+4*tip,1);
      g.Pop();
    }
-   internal static double WitchStart(long pass){return pass*115000+27000+47000*Rand(1,pass,433);}
    internal static double WitchDuration(long pass){return 4250+950*Rand(4,pass,435);}
    // A dive followed by a longer pull-out. Pitch follows the tangent to the
    // path. A little extra speed near the bottom carries her up the far side.
@@ -345,10 +344,6 @@ namespace FlyingEggs {
      if(field!=null&&field.Bend(g,303,pass,x,y,out bent))return;
      DrawPiece(g,A.Witch[frame],x,y,s,s,.82*pitch+2.5,1);
      if(bent)g.Pop();
-   }
-   internal static void WitchPass(M.DrawingContext g,double w,double h,double time,Gravity field=null){
-     long pass=(long)(time/115000);
-     FlyBy(g,w,h,(time-WitchStart(pass))/WitchDuration(pass),pass,1,field);
    }
  }
 }

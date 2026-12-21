@@ -39,7 +39,7 @@ namespace FlyingEggs {
       "303555 535d80 757f9e a8b1c4 d7d9dd f4ede5 fff9eb ffffff",
       "13354c 17486c 1b6894 408cbb 64b7d6 8bdded b9f6f6 f1fffe",
       "412731 693239 9d5045 c8775a ea9770 fab787 f8d6b5 fff8ea",
-      "352344 584372 79518e 9674b2 b892cd e4bce2 f1ddf7 fff0fc",
+      "241e3f 443561 664b90 815fa7 ab83d4 d6b9ec ead7fc fff0fc",
       "25413e 295c5d 407978 549890 75b6a1 9fd2ad d1edca f6ffee",
       "322632 53393b 7b5350 a57865 c6a280 e7c7a0 f9e6c2 fff9e7",
       "182540 303657 485285 646ea4 94a5de cad6fa e0eafa ffffff",
@@ -122,6 +122,95 @@ namespace FlyingEggs {
    }
    // The insect wings beat in two planes. Each pair has a short lag
    // between the front and rear lobe. On the return the fan narrows.
+   // Each vane has a narrow leading web, a deeper trailing web and a
+   // bowed shaft. The reflected band travels along the barbs as it rolls.
+   static void Silk(Graphics g,double x,double y,double tx,double ty,float width,float bow,int[] ink,double shine,bool eye=false){
+     var state=g.Save();
+     float len=(float)Math.Sqrt((tx-x)*(tx-x)+(ty-y)*(ty-y));
+     g.TranslateTransform((float)x,(float)y);
+     g.RotateTransform((float)(Math.Atan2(ty-y,tx-x)*180/Math.PI));
+     float r=width*.5f;
+     using(var path=new GraphicsPath()){
+       path.AddBezier(0,0,len*.31f,bow-r*.96f,len*.78f,bow-r*1.22f,len,0);
+       path.AddBezier(len,0,len*.87f,bow+r*1.2f,len*.34f,bow+r*1.92f,0,0);
+       using(var rim=new Pen(C(ink[0]),2.2f))g.DrawPath(rim,path);
+       using(var brush=new LinearGradientBrush(new PointF(0,-r),new PointF(len,r),C(ink[1]),C(ink[2]))){
+         brush.InterpolationColors=new ColorBlend{
+           Colors=new[]{C(ink[1]),C(ink[2]),C(ink[4]),C(ink[2]),C(ink[1])},
+           Positions=new[]{0f,.18f,(float)(.37+.35*shine),.83f,1f}};
+         g.FillPath(brush,path);
+       }
+       g.SetClip(path);
+       using(var underside=new GraphicsPath()){
+         underside.AddBezier(0,0,len*.33f,bow,len*.67f,bow,len,0);
+         underside.AddLines(new[]{new PointF(len,0),new PointF(len,32),new PointF(0,32)});
+         using(var shadow=new SolidBrush(Color.FromArgb(106,C(ink[0]))))g.FillPath(shadow,underside);
+       }
+       for(int i=4;i<len-2;i+=3){
+         float u=i/len,v=3*bow*u*(1-u);
+         float tilt=width*(.52f+.37f*u);
+         using(var line=new Pen(Color.FromArgb(i%4==0?134:88,C(ink[i%2==0?5:1])),1)){
+           g.DrawLine(line,i,v,i+tilt,v-r*1.23f);
+           g.DrawLine(line,i,v,i+tilt*.86f,v+r*1.21f);
+         }
+       }
+       using(var pen=new Pen(C(ink[5]),1))g.DrawBezier(pen,0,0,len*.33f,bow,len*.67f,bow,len*.94f,0);
+       if(eye){
+         // Bronze teardrop, turquoise rim and an indigo heart.
+         g.TranslateTransform(len-22,bow*.49f);
+         g.ScaleTransform(1,width/26f);
+         Orb(g,0x1a4246,-17,-9,32,20);
+         Orb(g,0xb68139,-15,-8,29,18);
+         Orb(g,shine>.64?0xffdf8a:0xeec46a,-12,-8,25,15);
+         Orb(g,0x096868,-10,-7,22,14);
+         Orb(g,0x24c5b6,-8,-6,19,12);
+         Orb(g,0x29499a,-6,-5,16,10);
+         Orb(g,0x160f43,-4,-4,12,8);
+         Orb(g,0x29549d,-6,-1,5,3);
+         Stroke(g,0x85f4df,1,2,-6,6,-5,9,-3);
+         Stroke(g,0x8b632e,1,-14,2,-8,7,-1,9);
+       }
+     }
+     g.Restore(state);
+   }
+   static readonly int[] Emerald={0x112139,0x173e53,0x136464,0x1e8982,0x34afa0,0x93e4c5,0xd9fff0};
+   static readonly int[] Peacock={0x141d34,0x192b44,0x205454,0x357b70,0x448e70,0xa7c583,0xeaecca};
+   static void Iridescent(Graphics g,bool fan,double phase,int[] pal){
+     double fold=Math.Max(0,-Math.Sin(phase)),lift=Math.Cos(phase);
+     double twist=Math.Cos(phase-.44)-lift;
+     if(fan){
+       // The centre feathers lead the two outer edges as the fan opens.
+       for(int i=3;i>=-3;i--){
+         double lag=Math.Cos(phase-.34-.069*Math.Abs(i))-lift;
+         double angle=(i*(11.7-3.2*fold)+4+lag*13)*Math.PI/180;
+         double len=121-2.24*i*i-3*i;
+         Silk(g,9,-3,9+len*Math.Cos(angle),-3+len*Math.Sin(angle),26,(float)(-3+i*1.3+twist*8),
+              Peacock,.5+.49*Math.Cos(phase-.6*i),true);
+       }
+     }else{
+       // The short wrist rolls before the thin tips reverse direction.
+       double wx=24-5*fold,wy=-11-4*lift;
+       for(int i=8;i>=0;i--){
+         double lag=Math.Cos(phase-.5+.043*i)-lift;
+         double x=109-1.4*i-.96*i*i+5*twist;
+         double y=-25+i*9.4-.36*i*i+lag*(35-2*i);
+         Silk(g,wx-i*1.8,wy+i*1.4,x,y,11+i*.69f,(float)(-3.5+twist*7+i*.81),
+              pal,.5+.48*Math.Cos(phase+.35*i));
+       }
+     }
+     // Interleaved coverts at the shoulder, with a softer jade leading edge.
+     for(int tier=0;tier<3;tier++){
+       int count=fan?9-tier:7-tier;
+       for(int i=count-1;i>=0;i--){
+         double v=(double)i/(count-1),light=.5+.49*Math.Cos(phase+v*3+tier*.52);
+         double end=(fan?76:58)-tier*12-15*v*v+4*Math.Sin(i*2.21+tier);
+         double angle=(fan?-.58+1.3*v:-.38+.99*v)+twist*.22-.04*tier;
+         double start=(2-tier)*8;
+         Silk(g,start,-start*.29,end*Math.Cos(angle),end*Math.Sin(angle),
+              (fan?17:14)-tier,(float)(twist*3-2+3*v),tier==0&&fan?pal:Emerald,light);
+       }
+     }
+   }
    static void SpreadWing(Graphics g,int family,double phase,int[] pal){
      double lift=Math.Cos(phase),lag=Math.Cos(phase-.42),fold=Math.Max(0,-Math.Sin(phase));
      int[] arc={0,27,39,43,23,35,35,34,36,50};
@@ -200,32 +289,8 @@ namespace FlyingEggs {
          for(int i=0;i<5;i++)Orb(g,0xfff9dd,49+i*9,-26-i*1.9f,4,2);
          g.Restore(save);
        }
-     }else if(family==6){
-       // Hummingbird. Compact, angled arm and long, narrow primaries.
-       for(int i=0;i<7;i++)Vane(g,17,-8,97-i*10,-19+i*7+(lag-lift)*17,9,5,pal,i%2);
-       Stroke(g,0x136356,5,0,0,19,-12,57,-15);
-       for(int i=5;i>=0;i--)for(int j=0;j<3;j++){
-         Orb(g,0x12374e,7*i,-12+j*7-i,12,10);
-         Orb(g,j==0?0x81ecaa:j==1?0x2dbba8:0x226d88,7*i,-12+j*7-i,11,8);
-         Orb(g,0xd5ffca,7*i+1,-11+j*7-i,4,2);
-       }
-     }else if(family==7){
-       for(int i=-3;i<=3;i++){
-         var save=g.Save();g.RotateTransform((float)(i*(13-3*fold)+6*(lag-lift)));
-         int d=114-i*i*3;
-         Vane(g,0,0,d+15,0,19,2,pal,0);
-         Stroke(g,0xe6c679,1,1,1,d,0);
-         for(int n=35;n<d-10;n+=4){
-           Stroke(g,0x17706a,1,n+8,-10,n,0,n+8,10);
-           Stroke(g,0x9ed883,1,n+1,0,n+10,8);
-         }
-         Orb(g,0x1d4e54,d-25,-12,34,25);Orb(g,0xe99c39,d-22,-11,29,22);
-         Orb(g,0xfbe47a,d-20,-10,26,20);Orb(g,0x146e73,d-18,-9,22,18);
-         Orb(g,0x23dbea,d-16,-8,17,15);Orb(g,0x1857af,d-14,-6,14,12);
-         Orb(g,0x13164e,d-14,-5,10,10);Orb(g,0xa8fffa,d-8,-6,4,3);
-         g.Restore(save);
-       }
-       for(int i=-2;i<=2;i++)Vane(g,-2,0,54-4*i*i,14*i,16,2,pal,1);
+     }else if(family==6||family==7){
+       Iridescent(g,family==7,phase,pal);
      }else if(family==8){
        for(int i=6;i>=-6;i--){
          var save=g.Save();g.TranslateTransform(19,0);g.RotateTransform((float)(i*9+lag*3));

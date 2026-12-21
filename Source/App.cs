@@ -16,7 +16,7 @@ using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Flying Eggs")]
 [assembly: AssemblyProduct("Flying Eggs")]
 [assembly: AssemblyDescription("Flying Eggs")]
-[assembly: AssemblyVersion("1.1.5.0")]
+[assembly: AssemblyVersion("1.1.6.0")]
 namespace FlyingEggs {
  internal sealed class Preferences {
    internal Window Box;
@@ -55,7 +55,7 @@ namespace FlyingEggs {
      Item<CheckBox>("Fun").Checked+=updateFun;
      Item<CheckBox>("Fun").Unchecked+=updateFun;
      Calibrate("Speed",200,5);Calibrate("EggSize",160,1);Calibrate("ToasterSize",160,1);
-     foreach(string name in new[]{"Chance","BackgroundChance","Speed","Count","EggSize","ToasterSize"})
+     foreach(string name in new[]{"Chance","BackgroundFrequency","Speed","Count","EggSize","ToasterSize"})
        Item<Slider>(name).ValueChanged+=delegate{
          if(setting)return;Read();
          if(name=="EggSize"||name=="ToasterSize")Preview.Inspect(name=="EggSize"?0:1);
@@ -99,9 +99,14 @@ namespace FlyingEggs {
      Item<CheckBox>("Night").IsChecked=o.Night;
      Item<CheckBox>("Stars").IsChecked=o.Stars;
      Item<CheckBox>("Toasters").IsChecked=o.Toasters;
-     Item<Slider>("BackgroundChance").Value=o.BackgroundChance;
+     Item<Slider>("BackgroundFrequency").Value=o.BackgroundFrequency;
      Item<Slider>("Chance").Value=o.Chance;setting=false;
      Read();
+   }
+   string AverageWait(double period){
+     int seconds=(int)Math.Round(period*.001/(Values.Rate*Values.BackgroundRate),MidpointRounding.AwayFromZero);
+     if(seconds>=3600)return (seconds/3600)+"h "+(seconds%3600/60)+"m";
+     return (seconds/60)+"m "+(seconds%60)+"s";
    }
    internal void Read(){
      Values.Direction=On("Dir2")?2:On("Dir1")?1:0;
@@ -119,8 +124,10 @@ namespace FlyingEggs {
      Values.Calm=On("Calm"); Values.Cracked=On("Cracked");
      Values.Sizzle=On("Sizzle");
      Values.Holidays=On("Holidays");Values.Fun=On("Fun");Values.Night=On("Night");Values.Collect=On("Collect"); Values.Stars=On("Stars"); Values.Toasters=On("Toasters");
-     Values.BackgroundChance=(int)Item<Slider>("BackgroundChance").Value;
-     Item<TextBlock>("BackgroundPercent").Text=Values.BackgroundChance+"%";
+     Values.BackgroundFrequency=(int)Item<Slider>("BackgroundFrequency").Value;
+     Item<TextBlock>("BackgroundPercent").Text=Values.BackgroundFrequency+"%";
+     Item<TextBlock>("BackgroundHint").Text=Values.BackgroundRate<=0?"Background events are off.":
+       "Visitors and black holes, about every "+AverageWait(Flight.VisitorPeriod)+".";
      Item<FrameworkElement>("BackgroundPanel").Visibility=Values.Fun?Visibility.Visible:Visibility.Collapsed;
      Values.Chance=(int)Item<Slider>("Chance").Value;
      foreach(var id in new[]{"Styles","MachineSize"}){

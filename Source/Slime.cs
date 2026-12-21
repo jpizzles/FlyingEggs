@@ -100,9 +100,10 @@ namespace FlyingEggs {
        samplePool.Begin(w,h*5,0,true,true);samplePool.Prime(.64);
      }
      if(Opt.Night)Sky(g,w,h,ms);
-     double time=Reservoir.Emerge(2)*1000-2080+ms;
+     double time=400000+ms;
      samplePool.closeUp=ms*.001;
      samplePool.Begin(w,h*5,time,true,true);
+     samplePool.CrawlerAge=ms*.001-2.08;samplePool.CrawlerTurn=2;
      g.PushTransform(new M.TranslateTransform(0,-4*h));
      samplePool.Paint(g);g.Pop();
    }
@@ -179,7 +180,6 @@ namespace FlyingEggs {
        g.Pop();Hiss(g,x,y,r/10,age);
      }
    }
-   internal static double Emerge(int slot){return slot*155+71+Pick(slot,12)*60;}
    internal static double PopTime(int slot){return slot*5.8+2+Pick(slot,1)*2.4;}
    internal bool Running;
    internal Action Sound;
@@ -203,9 +203,8 @@ namespace FlyingEggs {
        Bubble(g,x-size*1.53,size*.39,age-.37);
      }
      if(!fun||Level<height*.003)return;
-     int turn=(int)(s/155);
-     if(!Flight.BackgroundAllowed(backgroundChance,turn,906))return;
-     double t=s-Emerge(turn);
+     int turn=CrawlerTurn;
+     double t=CrawlerAge;
      if(t<0||t>3.5)return;
      int dir=Pick(turn,7)<.5?1:-1;
      double origin=width*(.5-dir*(.06+.13*Pick(turn,8)));

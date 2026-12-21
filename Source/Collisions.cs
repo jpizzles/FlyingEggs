@@ -124,9 +124,9 @@ namespace FlyingEggs {
    static readonly int[] Pieces={6,12,5,4,7,14,4,8,11,17,22};
    static readonly double[] SpreadSpeed={.84,1.24,.68,.52,1.1,1.16,.62,1.02,.96,1.28,1.42};
    static readonly double[] LiftSpeed={.78,1.18,.69,.47,.56,.94,.58,1.32,1.06,1.16,1.29};
-   static void Break(DrawingContext g,double x,double y,double carry,double k,double h,double t,long pass,int j,int style,double bottom,Reservoir lake,double course,int beat,bool beam=false){
+   static void Break(DrawingContext g,double x,double y,double carry,double k,double h,double t,long pass,int j,int style,double bottom,Reservoir lake,double course,int beat,bool beam=false,bool caught=false){
      double sign=j==0?-1:1;
-     int id=beam?8:j+10,family=WingStyle(id,pass),kind=ShellKind(id,pass);
+     int id=caught?3:beam?8:j+10,family=WingStyle(id,pass),kind=ShellKind(id,pass);
      long seed=pass*71+style*23+j;
      double delay=.055+(style==6&&j==1?.16:.04*Rand(j,seed,39));
      double acceleration=h*.87;

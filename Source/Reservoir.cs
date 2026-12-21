@@ -4,11 +4,16 @@ using System.Windows.Media;
 
 namespace FlyingEggs {
  // Each screen keeps its own small shoreline. Real elapsed time keeps the
- // ten-minute cycle independent of monitor refresh rate and flight speed.
+ // 15-minute cycle independent of monitor refresh rate and flight speed.
  internal sealed partial class Reservoir {
    const int N=192;
-   const double Capacity=76;
-   // Depth is measured in fractions of the five-percent band. Flux lives
+   const double Capacity=114, MaxDepth=.08, Lifetime=900000;
+   internal bool Ready(double sceneAge,double rate){
+     // Keep the decision stable for the entire visit, even near the reset.
+     double born=now-sceneAge/rate;
+     return active&&start>=0&&born>=start&&born+23500/rate<start+Lifetime-6700;
+   }
+   // Depth is measured in fractions of the eight-percent band. Flux lives
    // between samples, with closed ends so a wave cannot lose any liquid.
    readonly double[] water=new double[N+1],flux=new double[N];
    readonly Point[] lip=new Point[N+1];
@@ -18,23 +23,24 @@ namespace FlyingEggs {
    internal double Level,Peak;
    double width,height,now,motion,start=-1,fade,previous,volume;
    bool active,slime,fun;
-   int backgroundChance;
+   internal double CrawlerAge=-1;
+   internal int CrawlerTurn;
    internal bool Green {get{return active&&slime;}}
    internal double Volume {get{return volume;}}
-   internal void Begin(double w,double h,double ms,bool enabled,bool october=false,bool visitors=true,double rate=1,int chance=100){
-     backgroundChance=chance;
+   internal void Begin(double w,double h,double ms,bool enabled,bool october=false,bool visitors=true,double rate=1){
+     CrawlerAge=-1;
      slime=october;fun=visitors;Running=false;
      width=w;height=h;now=ms;Level=Peak=0;
      if(ms<previous||enabled!=active)Array.Clear(contacts,0,contacts.Length);
      active=enabled;
-     if(start>=0&&(!enabled||ms<previous||ms-start>=600000)){
+     if(start>=0&&(!enabled||ms<previous||ms-start>=Lifetime)){
        Array.Clear(water,0,water.Length);Array.Clear(flux,0,flux.Length);
        volume=0;start=-1;sounded=-1;
      }
      double dt=Math.Max(0,ms-previous)*.001*rate;previous=ms;
      if(start<0)return;
      motion+=dt;
-     fade=Ease((600000-(ms-start))/6700);
+     fade=Ease((Lifetime-(ms-start))/6700);
      if(dt>12){
        // Resume after a long pause with settled water.
        for(int i=0;i<=N;i++)water[i]=volume/Capacity;
@@ -83,13 +89,20 @@ namespace FlyingEggs {
      }
      return hit;
    }
+   readonly long[] shocks=new long[11];
+   internal void Shock(int band,long crossing,double x,double age,double force){
+     if(!active||age<0||age>.2||shocks[band]==crossing+1)return;
+     shocks[band]=crossing+1;
+     if(band==4)Land(x,0,1.6);
+     Ripple(x,0,3.8*force);
+   }
    internal void Land(double x,double age,double amount){
      if(!active||age>.12||age<0||x<0||x>width||amount<=0)return;
      if(start<0){start=now;motion=0;fade=1;UpdateLip();}
      double add=Math.Min(amount,Capacity*.945-volume);
      volume+=add;
      Ripple(x,add,amount);
-     Level=height*.05*fade*volume/Capacity;
+     Level=height*MaxDepth*fade*volume/Capacity;
    }
    void Ripple(double x,double add,double amount){
      double center=x*N/width,span=3+3*Math.Sqrt(amount),weight=0;
@@ -104,7 +117,7 @@ namespace FlyingEggs {
      }
    }
    void UpdateLip(){
-     double cap=height*.05,s=motion;
+     double cap=height*MaxDepth,s=motion;
      Level=cap*fade*volume/Capacity;Peak=0;
      for(int i=0;i<=N;i++){
        double wave=.012*Math.Sin(i*.28+s*1.2)+.005*Math.Cos(i*.61-s*2.6);
@@ -124,7 +137,7 @@ namespace FlyingEggs {
    internal void Paint(DrawingContext g){
      if(!active||start<0||fade<=0)return;
      var palette=slime?bile:syrup;
-     double s=motion,cap=height*.05;
+     double s=motion,cap=height*MaxDepth;
      UpdateLip();
      for(int band=0;band<5;band++){
        var shape=new StreamGeometry();

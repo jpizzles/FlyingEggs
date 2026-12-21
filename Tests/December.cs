@@ -36,9 +36,10 @@ namespace FlyingEggs {
        }
        if(shot==5||shot==6){
          long pass=0;while(Flight.GuestIndex(pass)!=shot+4)pass++;
-         var plan=new Flight.Tow(W,H,Flight.Arrival(pass),pass,o);
+         double start=Flight.Arrival(pass);
+         var plan=new Flight.Tow(W,H,start,start,o);
          double now=plan.Lock+ms-700;
-         var capture=new Flight.Tow(W,H,now,pass,o);
+         var capture=new Flight.Tow(W,H,now,start,o);
          capture.Paint(g,W,H,now,pass,shot==6,12);
          if(!capture.Holding){
            double x=plan.X+plan.Course*(W+84*plan.Unit)*capture.Age*1000/(Flight.Duration(3)-Flight.Rand(3,plan.Crossing,73)*1020);

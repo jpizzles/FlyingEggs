@@ -10,7 +10,9 @@ using System.Globalization;
 namespace FlyingEggs {
  internal class Options {
    internal int Direction;
-   internal int Chance=25, Speed=100, BackgroundChance=100;
+   internal int Chance=25, Speed=100, BackgroundFrequency=50;
+   // 50% keeps the original schedule. Only the wait between events changes.
+   internal double BackgroundRate {get{return Fun?BackgroundFrequency/50.0:0;}}
    internal double Rate {get{return Speed/115.0*(Calm?.35:1);}}
    internal bool Cracked=true, Calm, Angles=true, Stars=true, Toasters=true;
    internal int EggSize=100, ToasterSize=100, Count=20, Style=2, ToastMode=2;
@@ -30,7 +32,7 @@ namespace FlyingEggs {
            if(p.Length>=9){o.Stars=p[7]!="0";o.Toasters=p[8]!="0";}
            o.Direction=p[0]=="2"?2:p[0]=="1"?1:0;o.ToastMode=p[1]=="0"?0:2;o.Cracked=p[2]!="0";o.EggSize=o.ToasterSize=n==0?78:n==2?121:100;
            if(p.Length>=14){
-             if(p.Length==21)o.BackgroundChance=Number(p[20],0,100,100);
+             if(p.Length==21)o.BackgroundFrequency=Number(p[20],0,100,50);
              if(p.Length>=20)o.Speed=Number(p[19],50,200,100);
              if(p.Length>=19)o.Sizzle=p[18]=="1";
              if(p.Length>=18)o.Holidays=p[17]!="0";
@@ -50,7 +52,7 @@ namespace FlyingEggs {
      Directory.CreateDirectory(Path.GetDirectoryName(FileName));
      string temp=FileName+"."+Guid.NewGuid().ToString("N");
      try{
-       File.WriteAllLines(temp,new string[]{Direction.ToString(),ToastMode.ToString(),Cracked?"1":"0","1",Calm?"1":"0",Angles?"1":"0",Chance.ToString(),Stars?"1":"0",Toasters?"1":"0",EggSize.ToString(),ToasterSize.ToString(),Count.ToString(),Style.ToString(),Collisions?"1":"0",Collect?"1":"0",Night?"1":"0",Fun?"1":"0",Holidays?"1":"0",Sizzle?"1":"0",Speed.ToString(),BackgroundChance.ToString()});
+       File.WriteAllLines(temp,new string[]{Direction.ToString(),ToastMode.ToString(),Cracked?"1":"0","1",Calm?"1":"0",Angles?"1":"0",Chance.ToString(),Stars?"1":"0",Toasters?"1":"0",EggSize.ToString(),ToasterSize.ToString(),Count.ToString(),Style.ToString(),Collisions?"1":"0",Collect?"1":"0",Night?"1":"0",Fun?"1":"0",Holidays?"1":"0",Sizzle?"1":"0",Speed.ToString(),BackgroundFrequency.ToString()});
        if(File.Exists(FileName))File.Replace(temp,FileName,null);else File.Move(temp,FileName);
      }finally{if(File.Exists(temp))File.Delete(temp);}
    }
@@ -98,10 +100,7 @@ namespace FlyingEggs {
        v=(v^(v>>13))*1274126177;return (v^(v>>16))/4294967296.0;
      }
    }
-   // One roll per scheduled event, shared by every frame in that pass.
-   internal static bool BackgroundAllowed(int chance,long pass,int salt){
-     return chance>=100 || (chance>0 && Rand(0,pass,salt)<chance*.01);
-   }
+   internal const double VisitorPeriod=270000;
    internal static double Dir(int i,int direction){
      if(direction!=2)return direction==1?1:-1;
      return ((Track(i)+(Seed&1))%2==0)?1:-1;
@@ -122,12 +121,19 @@ namespace FlyingEggs {
      double unit=baseSize*o.EggSize/100;
      double off=unit*42;
      int season=o.Holidays?(month==0?DateTime.Now.Month:month):0;
-     if(lake!=null)lake.Begin(w,h,elapsed,o.Collect,season==10,o.Fun,o.Rate,o.BackgroundChance);
+     double rate=o.BackgroundRate;
+     if(lake!=null)lake.Begin(w,h,elapsed,o.Collect,season==10,o.Fun,o.Rate);
      double bottom=h-(lake==null?0:lake.Level);
      double floor=bottom-unit*4;
-     if(demo||!o.Fun||!BackgroundAllowed(o.BackgroundChance,(long)(time/217000),903))field=null;
-     if(field!=null)field.Begin(w,h,time,unit,o);
-     if(field!=null)field.Paint(g);
+     long visit=(long)(time*rate/VisitorPeriod);
+     int guest=demo||rate<=0?-1:GuestIndex(visit,season);
+     double start=guest<0?0:Arrival(visit,rate,season);
+     double eventAge=time-start;
+     if(guest==Hole){
+       if(field==null)field=new Gravity();
+       field.Begin(w,h,time,unit,o,visit,start);
+       field.Paint(g);
+     }else if(field!=null){field.Reset();field=null;}
      if(o.Night)Sky(g,w,h,time,field);
      if(demo){
        Pair(g,w,h,time,sample,unit,o,true,true,sample,lake,bottom);
@@ -135,18 +141,22 @@ namespace FlyingEggs {
        return;
      }
      Distance(g,w,h,time,unit,o,season,field,true);
-     if(season==10&&o.Fun&&BackgroundAllowed(o.BackgroundChance,(long)(time/115000),904))WitchPass(g,w,h,time,field);
-     long visit=(long)(time/270000);
      Tow tow=new Tow();
-     if(o.Fun&&BackgroundAllowed(o.BackgroundChance,visit,905)){
-       int guest=GuestIndex(visit);
-       if(guest==9||guest==10){
-         double age=time-Arrival(visit);
-         if(age>=0&&age<=23500){
-           tow=new Tow(w,h,time,visit,o);
-           tow.Paint(g,w,h,time,visit,guest==10,season);
-         }
-       }else Orbit(g,w,h,time,-1,season,field,lake,bottom);
+     HuntPass action=new HuntPass();
+     if(guest>=0&&guest!=Hole&&eventAge>=0&&eventAge<=23500){
+       if((guest==12||guest==Crawler)&&(lake==null||!lake.Ready(eventAge,o.Rate))){
+         Orbit(g,w,h,time,-1,season,field,lake,bottom,rate,(int)(Rand(3,visit,934)*6));
+       }else if(guest==Witch){
+         FlyBy(g,w,h,eventAge/WitchDuration(visit),visit);
+       }else if(guest==Crawler){
+         lake.CrawlerAge=eventAge*.001;lake.CrawlerTurn=(int)visit;
+       }else if(guest==12||guest==13){
+         action=new HuntPass(w,h,start,time,guest,o,season);
+         action.Back(g);
+       }else if(guest==9||guest==10){
+         tow=new Tow(w,h,time,start,o);
+         tow.Paint(g,w,h,time,visit,guest==10,season);
+       }else Orbit(g,w,h,time,-1,season,field,lake,bottom,rate);
      }
      if(o.Stars)Meteor(g,w,h,time,field);
      Distance(g,w,h,time,unit,o,season,field);
@@ -159,7 +169,7 @@ namespace FlyingEggs {
        double dir=Dir(i,o.Direction);
        double age=time+LaneOffset(i);
        long c=(long)(age/period);
-       if(i==3&&tow.Holding&&tow.Crossing==c)continue;
+       if(i==3&&((tow.Holding&&tow.Crossing==c)||action.Owns(c)))continue;
        age%=period;
        double delay=Rand(i,c,73)*1020;
        double crossing=period-delay;
@@ -222,6 +232,7 @@ namespace FlyingEggs {
        }
      }
      Pair(g,w,h,time-pass*16000,pass,unit,o,collide,demo,sample,lake,bottom,field,season);
+     action.Front(g,lake,bottom);
      if(lake!=null)lake.Paint(g);
    }
    protected override void OnRender(DrawingContext g){

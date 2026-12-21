@@ -131,7 +131,7 @@
        <CheckBox Name="Cracked" Content="Cracked eggs"/>
        <CheckBox Name="Toasters" Content="Flying toasters" ToolTip="An occasional flying toaster pops a slice of toast."/>
        <CheckBox Name="Night" Content="Twinkling stars"/>
-       <CheckBox Name="Collect" Content="Collect yolk" ToolTip="Yolk gathers for ten minutes, then clears. It stays within the bottom 5%."/>
+       <CheckBox Name="Collect" Content="Collect yolk" ToolTip="Yolk gathers for 15 minutes, then clears. It stays within the bottom 8%."/>
        <CheckBox Name="Sizzle" Content="October sizzle sound" ToolTip="Play a quiet hiss when slime bubbles burst. Requires Holidays and Collect yolk."/>
      </StackPanel>
      <StackPanel Grid.Column="2">
@@ -155,11 +155,11 @@
      </StackPanel>
      <StackPanel Name="BackgroundPanel" Margin="12,0,0,0">
       <StackPanel Orientation="Horizontal">
-       <TextBlock FontWeight="SemiBold" Text="Background chance"/>
+       <TextBlock FontWeight="SemiBold" Text="Background frequency"/>
        <TextBlock Name="BackgroundPercent" FontWeight="Bold" Foreground="#FFCB62" Margin="14,0,0,0"/>
       </StackPanel>
-      <Slider Name="BackgroundChance" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Margin="0,9,0,5" AutomationProperties.Name="Background chance in percent"/>
-      <TextBlock Text="Chance per visitor or black hole." TextWrapping="Wrap" Foreground="#C0C2D1" FontSize="13"/>
+      <Slider Name="BackgroundFrequency" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Margin="0,9,0,5" AutomationProperties.Name="Background frequency in percent"/>
+      <TextBlock Name="BackgroundHint" TextWrapping="Wrap" Foreground="#C0C2D1" FontSize="13"/>
      </StackPanel>
     </UniformGrid>
    </StackPanel>

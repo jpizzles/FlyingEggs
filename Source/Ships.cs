@@ -327,13 +327,15 @@ namespace FlyingEggs {
    internal struct Tow {
      internal long Crossing;
      internal double Lock,Age,X,Y,Scale,Course,Unit;
+     readonly double start;
      internal bool Holding;
      internal bool Returning(bool cube){return cube&&Age>5.4&&Age<=12.35;}
      static double Ramp(double t){t=Math.Max(0,Math.Min(1,t));return t*t*(3-2*t);}
-     internal Tow(double w,double h,double ms,long pass,Options o):this(){
+     internal Tow(double w,double h,double ms,double arrival,Options o):this(){
        Unit=Math.Min(h/240,w/320)*1.13*o.EggSize/100;
        Course=Dir(3,o.Direction);
-       double start=Arrival(pass),period=Duration(3),offset=LaneOffset(3);
+       start=arrival;
+       double period=Duration(3),offset=LaneOffset(3);
        Crossing=(long)((start+7400+offset)/period);
        double delay=Rand(3,Crossing,73)*1020;
        double first=Crossing*period-offset+delay;
@@ -388,7 +390,7 @@ namespace FlyingEggs {
        g.Pop();
      }
      internal void Paint(M.DrawingContext g,double w,double h,double ms,long pass,bool cube,int season){
-       double sec=(ms-Arrival(pass))/1000;
+       double sec=(ms-start)/1000;
        double shipScale=Math.Min(w/1280,h/720)*(cube?.82:1);
        double retreat=1-Ramp(sec/3.6)+Ramp((sec-19.7)/3.8);
        double sx=w*(.5+.19*Course)+Math.Sin(sec*.68)*w*.009+Course*retreat*(w*.36+shipScale*220);

@@ -278,7 +278,7 @@ namespace FlyingEggs {
    }
  }
  internal sealed partial class Flight {
-   internal static readonly string[] Visitors={"International Space Station","Starlink satellite","Spacewalking astronaut","Tesla Roadster","Frozen astronaut","Frankie","Death Star","Starship Enterprise","Leviathan","Collector","Circuit cube","Twin-panel fighter"};
+   internal static readonly string[] Visitors={"International Space Station","Starlink satellite","Spacewalking astronaut","Tesla Roadster","Frozen astronaut","Frankie","Death Star","Starship Enterprise","Leviathan","Collector","Circuit cube","Twin-panel fighter","Yolk hunter","Mothership"};
    static readonly M.Brush[,] Light=MakeLight();
    static M.Brush[,] MakeLight(){
      var colors=new[]{M.Colors.LightSteelBlue,M.Colors.AliceBlue,M.Colors.Wheat};
@@ -308,7 +308,30 @@ namespace FlyingEggs {
        }
      }
    }
-   internal static int GuestIndex(long pass){return (int)((pass*5+(uint)Seed)%Visitors.Length);}
+   // One turn per event. October adds two entries to the same shuffle.
+   internal const int Hole=14,Witch=15,Crawler=16;
+   internal static int EventCount(int season){return season==10?Crawler+1:Hole+1;}
+   static readonly int[] bag=new int[Crawler+1];
+   static int bagCount;
+   static int bagSeed;
+   static long bagRound=-1;
+   internal static int GuestIndex(long pass,int season=0){
+     int count=EventCount(season);
+     long round=pass/count;
+     if(bagRound!=round||bagSeed!=Seed||bagCount!=count){
+       bagCount=count;
+       for(int i=0;i<count;i++)bag[i]=i;
+       for(int i=count-1;i>0;i--){
+         int j=(int)(Rand(i,round,932)*(i+1));
+         int old=bag[j];bag[j]=bag[i];bag[i]=old;
+       }
+       if(round>0&&bag[0]==(int)(Rand(count-1,round-1,932)*count)){
+         int old=bag[0];bag[0]=bag[1];bag[1]=old;
+       }
+       bagSeed=Seed;bagRound=round;
+     }
+     return bag[pass%count];
+   }
    static void Signal(M.DrawingContext g,double x,double y,M.SolidColorBrush color,double power){
      if(power<.03)return;
      g.DrawEllipse(Tint(color,power*.12),null,new W.Point(x,y),7,7);
@@ -403,11 +426,20 @@ namespace FlyingEggs {
      double v=Math.Max(0,Math.Min(1,(sec%8-.92)/3.22));
      return (int)(72*v*v*(3-2*v))%24;
    }
-   internal static double Arrival(long pass){return pass*270000+65000+Rand(2,pass,178)*88000;}
-   internal static void Orbit(M.DrawingContext g,double w,double h,double ms,int preview=-1,int season=0,Gravity field=null,Reservoir lake=null,double bottom=0){
-     long pass=(long)(ms/270000);
-     int id=preview>=0?preview:GuestIndex(pass);
-     double t=preview>=0?ms/5200:(ms-Arrival(pass))/23500;
+   internal static double Arrival(long pass,double rate=1,int season=0){
+     double date=(pass*VisitorPeriod+65000+Rand(2,pass,178)*88000)/rate;
+     int id=GuestIndex(pass,season);
+     if(id!=12&&id!=13)return date;
+     // Center the action on the exact instant a low egg crosses the cannon.
+     double period=Duration(3),offset=LaneOffset(3);
+     long c=(long)((date+11750+offset)/period);
+     return c*period-offset+(period+Rand(3,c,73)*1020)*.5-11750;
+   }
+   internal static void Orbit(M.DrawingContext g,double w,double h,double ms,int preview=-1,int season=0,Gravity field=null,Reservoir lake=null,double bottom=0,double rate=1,int substitute=-1){
+     long pass=(long)(ms*rate/VisitorPeriod);
+     int id=preview>=0?preview:substitute>=0?substitute:GuestIndex(pass,season);
+     if(id>=Hole)return;
+     double t=preview>=0?ms/5200:(ms-Arrival(pass,rate,season))/23500;
      if(t<0||t>1)return;
      double scale=preview>=0?Math.Min(h/235,w/420):Math.Min(h/1080,w/1800)*(id==0?.92:id==1?1:.84);
      if(id==1&&preview>=0)scale*=1.32;
@@ -416,6 +448,9 @@ namespace FlyingEggs {
      double y=preview>=0?h*.5:h*(.22+Rand(9,pass,144)*.43+(t-.5)*.2);
      double angle=id==0?-18+9*t:id==1?19+t*8:id==3?-9+17*t:-17+41*t;
      double sec=t*(preview>=0?5.2:23.5);
+     if(id>=12){
+       HuntPass.Demo(g,w,h,t,id);return;
+     }
      if(id==6){
        x=w*.74;y=h*(preview>=0?.45:.34);
        if(preview<0){
@@ -427,9 +462,8 @@ namespace FlyingEggs {
 
      }
      if(id==9||id==10){
-       var opt=new Options();
-       double now=preview>=0?Arrival(pass)+23500*t:ms;
-       var tow=new Tow(w,h,now,pass,opt);
+       double start=Arrival(pass,rate,season),now=preview>=0?start+23500*t:ms;
+       var tow=new Tow(w,h,now,start,new Options());
        tow.Paint(g,w,h,now,pass,id==10,season);return;
      }
      if(id==11){
