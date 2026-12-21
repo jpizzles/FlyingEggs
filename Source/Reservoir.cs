@@ -18,9 +18,11 @@ namespace FlyingEggs {
    internal double Level,Peak;
    double width,height,now,motion,start=-1,fade,previous,volume;
    bool active,slime,fun;
+   int backgroundChance;
    internal bool Green {get{return active&&slime;}}
    internal double Volume {get{return volume;}}
-   internal void Begin(double w,double h,double ms,bool enabled,bool october=false,bool visitors=true,double rate=1){
+   internal void Begin(double w,double h,double ms,bool enabled,bool october=false,bool visitors=true,double rate=1,int chance=100){
+     backgroundChance=chance;
      slime=october;fun=visitors;Running=false;
      width=w;height=h;now=ms;Level=Peak=0;
      if(ms<previous||enabled!=active)Array.Clear(contacts,0,contacts.Length);

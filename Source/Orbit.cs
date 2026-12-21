@@ -6,7 +6,7 @@ using M=System.Windows.Media;
 
 namespace FlyingEggs {
  internal sealed partial class Art {
-   internal readonly BitmapSource[] Guests=new BitmapSource[8];
+   internal readonly BitmapSource[] Guests=new BitmapSource[12];
    internal BitmapSource Helmet,Skull,Hull;
    internal readonly BitmapSource[] Aliens=new BitmapSource[16],Floaters=new BitmapSource[2];
    internal readonly BitmapSource[] Swimmer=new BitmapSource[48], Wheels=new BitmapSource[24];
@@ -267,7 +267,8 @@ namespace FlyingEggs {
      });
    }
    void SpaceArt(){
-     Guests[6]=BattleStation();Guests[7]=Starship();Skull=Mask();Hull=Breach();
+     Guests[6]=BattleStation();Guests[7]=Starship();Guests[8]=Leviathan();
+     Guests[9]=Collector();Guests[10]=CircuitCube();Guests[11]=Interceptor();Skull=Mask();Hull=Breach();
      for(int j=0;j<Aliens.Length;j++)Aliens[j]=AlienHead(j>=8,j%8);
      Floaters[0]=Drifter(true);Floaters[1]=Drifter(false);
      for(int j=0;j<Swimmer.Length;j++)Swimmer[j]=Suit(false,j*Math.PI*2/Swimmer.Length);
@@ -277,7 +278,7 @@ namespace FlyingEggs {
    }
  }
  internal sealed partial class Flight {
-   internal static readonly string[] Visitors={"International Space Station","Starlink satellite","Spacewalking astronaut","Tesla Roadster","Frozen astronaut","Frankie","Death Star","Starship Enterprise"};
+   internal static readonly string[] Visitors={"International Space Station","Starlink satellite","Spacewalking astronaut","Tesla Roadster","Frozen astronaut","Frankie","Death Star","Starship Enterprise","Leviathan","Collector","Circuit cube","Twin-panel fighter"};
    static readonly M.Brush[,] Light=MakeLight();
    static M.Brush[,] MakeLight(){
      var colors=new[]{M.Colors.LightSteelBlue,M.Colors.AliceBlue,M.Colors.Wheat};
@@ -425,6 +426,20 @@ namespace FlyingEggs {
        angle=-6+10*t;
 
      }
+     if(id==9||id==10){
+       var opt=new Options();
+       double now=preview>=0?Arrival(pass)+23500*t:ms;
+       var tow=new Tow(w,h,now,pass,opt);
+       tow.Paint(g,w,h,now,pass,id==10,season);return;
+     }
+     if(id==11){
+       Intercept(g,w,h,(t-.5)*(preview>=0?9.6:23.5),pass,dir,lake,bottom>0?bottom:h);
+       return;
+     }
+     if(id==8){
+       angle=(preview>=0?-1:dir)*(6-10*t+2*Math.Sin(6*t));
+       if(preview>=0){scale*=.87;x=w*(.55-.10*t);}
+     }
      double jump=-1;
      if(id==7){
        // Level the hull, hold briefly, then accelerate on its new heading.
@@ -459,7 +474,7 @@ namespace FlyingEggs {
      var picture=id==2?A.Swimmer[(int)(sec*12)%48]:id==3?A.Wheels[WheelFrame(sec)]:A.Guests[id];
      g.PushTransform(new M.TranslateTransform(x,y));
      g.PushTransform(new M.RotateTransform(angle));
-     g.PushTransform(new M.ScaleTransform((id==3||id==7)&&dir>0&&preview<0?-scale:scale,scale));
+     g.PushTransform(new M.ScaleTransform((id==3||id==7||id==8)&&dir>0&&preview<0?-scale:scale,scale));
      double bright=Lamps(sec);
      if(id==3&&bright>.02){
        var beam=new M.LinearGradientBrush(M.Color.FromArgb(0,255,245,212),M.Color.FromArgb((byte)(90*bright),255,246,198),0);
@@ -476,7 +491,16 @@ namespace FlyingEggs {
        if(jump>=.4){g.Pop();g.Pop();g.Pop();if(bent)g.Pop();return;}
      }
      Sprite(g,picture,0,0,1,preview<0?.79:1);
-     if(id>=6)Beacons(g,id,sec);
+     if(id==6||id==7)Beacons(g,id,sec);
+     if(id==8){
+       // Light travels under the ribs, followed by a slow pulse at the vent.
+       for(int i=0;i<12;i++){
+         double wave=.5+.5*Math.Cos(sec*2.4-i*.54);
+         Signal(g,-76+i*10,-10+7*Math.Sin(i*.28-2.7),M.Brushes.DarkOrange,.12+.84*Math.Pow(wave,5));
+       }
+       Signal(g,83,-4,M.Brushes.LightCyan,.38+.57*Math.Sin(sec*1.8)*Math.Sin(sec*1.8));
+       Signal(g,155,5,M.Brushes.CadetBlue,Pulse(sec,3.2,0));
+     }
      if(season==10&&id==2)Sprite(g,A.Skull,-8,-55,.89);
      if(season==12&&id==2){
        // Anchor the brim to the top of the visor, inside the suit transform.

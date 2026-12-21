@@ -96,7 +96,109 @@ namespace FlyingEggs {
     Check(audio.Length==28268&&BitConverter.ToInt32(audio,24)==22050&&peak>800&&peak<4500,"quiet PCM sizzle");
     Console.WriteLine("Slime gates, seasonal meals, bite progress, wag, warp, PCM peak "+peak+" passed.");
   }
+  static void AtlasChecks(){
+    var live=System.Reflection.Assembly.ReflectionOnlyLoadFrom(Path.GetFullPath(@"..\Flying Eggs.scr"));
+    var art=Flight.A;
+    var front=(BitmapSource[])art.Wing.Clone();var rear=(BitmapSource[])art.Far.Clone();
+    var torn=(BitmapSource[])art.Torn.Clone();var tips=(BitmapSource[])art.Loose.Clone();
+    var x=(int[])art.OriginX.Clone();var y=(int[])art.OriginY.Clone();
+    using(var resource=live.GetManifestResourceStream("Wings.bin")){
+      Check(resource!=null,"packaged wing frames");
+      art.ReadWings(resource);
+    }
+    for(int j=0;j<front.Length;j++)
+      Check(x[j]==art.OriginX[j]&&y[j]==art.OriginY[j]&&Equal(front[j],art.Wing[j])&&Equal(rear[j],art.Far[j]),"identical saved wings "+j);
+    for(int j=0;j<torn.Length;j++)
+      Check(Equal(torn[j],art.Torn[j])&&Equal(tips[j],art.Loose[j]),"saved feathers "+j);
+    Console.WriteLine("Embedded artwork matches all "+front.Length+" poses and detached feathers.");
+  }
+  static BitmapSource LensFrame(int facing,double ms){
+    var layer=new DrawingVisual();
+    using(var g=layer.RenderOpen())Flight.Bird(g,Flight.A.Plain[0],180,160,1,facing,6,0,0,Art.Mechanical,0,ms);
+    var b=new RenderTargetBitmap(360,320,96,96,PixelFormats.Pbgra32);
+    b.Render(layer);return b;
+  }
+  static BitmapSource AttackFrame(int facing,double dt){
+    var layer=new DrawingVisual();
+    using(var g=layer.RenderOpen())Flight.Intercept(g,960,540,dt,5,facing,null,540);
+    var b=new RenderTargetBitmap(960,540,96,96,PixelFormats.Pbgra32);
+    b.Render(layer);return b;
+  }
+  static void InterceptorChecks(){
+    for(int dir=-1;dir<=1;dir+=2){
+      var bright=LensFrame(dir,0);
+      int[] on=Pix(bright),dim=Pix(LensFrame(dir,1200)),mid=Pix(LensFrame(dir,600));
+      int x=180+43*dir,center=152*360+x;
+      Check(Equal(bright,LensFrame(dir,2400)),"optic repeats");
+      Check((on[center]>>8&255)>(mid[center]>>8&255)&&(mid[center]>>8&255)>(dim[center]>>8&255),"lens dims through half light");
+      int spread=0;
+      for(int i=0;i<on.Length;i++)if(on[i]!=dim[i]){
+        if(Math.Abs(i%360-x)>28||Math.Abs(i/360-152)>33)throw new Exception("second animated lens");
+        spread++;
+      }
+      Check(spread>450,"light spills beyond the lens");
+      foreach(double t in new[]{-1.14,-.67,-.18}){
+        int beams=0;
+        foreach(int pixel in Pix(AttackFrame(dir,t)))if((pixel>>8&255)>230&&(pixel>>16&255)<90&&(pixel&255)<90)beams++;
+        Check(beams>30,"pulse pair in flight "+dir+" at "+t);
+      }
+      Check(Opaque(AttackFrame(dir,-5.1))==0&&Opaque(AttackFrame(dir,4.3))==0,"pass clears");
+      Check(Opaque(AttackFrame(dir,.18))>Opaque(AttackFrame(dir,-.01))*1.6,"explosive expansion");
+    }
+    long n=0;while(Flight.GuestIndex(n)!=11)n++;
+    var o=new Options{Count=5,Cracked=false,Collisions=false,Toasters=false,Night=false,Stars=false,Holidays=false,BackgroundChance=100};
+    foreach(int chance in new[]{100,0}){
+      o.BackgroundChance=chance;
+      var lake=new Reservoir();
+      for(int frame=-60;frame<=126;frame++){
+        var layer=new DrawingVisual();
+        using(var g=layer.RenderOpen())Flight.Scene(g,960,540,Flight.Arrival(n)+11750+frame*1000.0/30,o,false,0,lake,(frame+60)*1000.0/30,6);
+        if(frame==0)Check(lake.Level==0,"no early splash");
+      }
+      Check((lake.Level>0)==(chance>0),"fighter hit feeds the pool only when enabled");
+    }
+    Console.WriteLine("Single pulsing lens, mirrored attack runs, three bursts, explosion and live pool passed.");
+  }
+  static void VisitorChecks(){
+    InterceptorChecks();
+    var o=new Options{Count=5,Stars=false,Night=false,Collisions=false};
+    var poses=new System.Collections.Generic.HashSet<int>();
+    var visits=new int[12];
+    for(int n=0;n<1200;n++){
+      int id=Flight.GuestIndex(n);
+      visits[id]++;
+      Check(Flight.WingStyle(n%20,n)<Art.Mechanical,"mechanical wings excluded");
+      if(id!=9&&id!=10)continue;
+      o.Direction=n%3;
+      o.EggSize=n%2==0?160:50;
+      double start=Flight.Arrival(n);
+      var initial=new Flight.Tow(1280,720,start,n,o);
+      Check(!initial.Holding&&initial.X>0&&initial.X<1280&&initial.Y>0&&initial.Y<720,"capture on screen");
+      for(int j=0;j<=95;j++){
+        double t=j*.1;
+        var tow=new Flight.Tow(1280,720,initial.Lock+t*1000,n,o);
+        Check(tow.Crossing==initial.Crossing&&tow.Holding,"one target per beam");
+        Check(tow.Returning(id==10)==(id==10&&j>54),"cube only after capture");
+        if(tow.Returning(id==10))poses.Add(Flight.Beat(initial.Lock+t*1000,3,Art.Mechanical));
+      }
+    }
+    foreach(int n in visits)Check(n==100,"balanced rotation");
+    Check(poses.Count==32,"all mechanical poses during exit");
+    for(int id=8;id<=11;id++){
+      int n=0;while(Flight.GuestIndex(n)!=id)n++;
+      double time=Flight.Arrival(n)+11750;
+      if(id==9||id==10)time=new Flight.Tow(960,540,time,n,o).Lock+1800;
+      o.BackgroundChance=100;o.Fun=true;
+      var on=Flight.Shot(960,540,time,o);
+      o.BackgroundChance=0;
+      var none=Flight.Shot(960,540,time,o);
+      o.Fun=false;o.BackgroundChance=100;
+      Check(!Equal(on,none)&&Equal(none,Flight.Shot(960,540,time,o)),"gated visitor "+id);
+    }
+    Console.WriteLine("12 visitors, 200 captures, cube-only return and 32 mechanical wing poses passed.");
+  }
   static void HolidayChecks(){
+    VisitorChecks();
     var art=Flight.A;
     for(int i=0;i<64;i++){
       Check(!Equal(art.Witch[i],art.Witch[(i+1)%64]),"wind animation");
@@ -106,7 +208,7 @@ namespace FlyingEggs {
     var frank=Pix(art.Monster[0]);var mummy=Pix(art.Monster[1]);
     Check(Array.IndexOf(mummy,unchecked((int)0xff1c1727))<0,"no mummy pupils");
     for(int facing=-1;facing<=1;facing+=2){
-      for(int pose=0;pose<320;pose++){
+      for(int pose=0;pose<Art.Families*32;pose++){
         var layer=new DrawingVisual();
         using(var g=layer.RenderOpen())Flight.Bird(g,art.Monster[0],56,72,1,facing,pose%32,0,0,pose/32,4);
         var b=new RenderTargetBitmap(112,144,96,96,PixelFormats.Pbgra32);b.Render(layer);
@@ -118,14 +220,14 @@ namespace FlyingEggs {
         Check(px[65*112+(facing<0?23:88)]==unchecked((int)0xff1c1727),"gaze");
       }
     }
-    for(int id=0;id<8;id++){
+    for(int id=0;id<Flight.Visitors.Length;id++){
       var plain=VisitFrame(id,0,1470);
       Check(Equal(plain,VisitFrame(id,6,1470)),"ordinary orbit");
       foreach(int month in new[]{10,12}){
         Check(Equal(plain,VisitFrame(id,month,1470))==(id!=0&&id!=2&&id!=5&&!(id==1&&month==12)),"seasonal visitors");
       }
     }
-    for(int slot=0;slot<8;slot++){
+    for(int slot=0;slot<Flight.Visitors.Length;slot++){
       int id=Flight.GuestIndex(slot);
       if(id!=0&&id!=1&&id!=2&&id!=5)continue;
       var opt=new Options{Holidays=false};
@@ -134,7 +236,7 @@ namespace FlyingEggs {
       opt.Holidays=true;
       Check(!Equal(DateShot(ms,opt,10),DateShot(ms,opt,12)),"flight holiday opt-in");
     }
-    Console.WriteLine("Both directions, 320 poses, 64 wind frames and seasonal visitors passed.");
+    Console.WriteLine("Both directions, all wing poses, 64 wind frames and seasonal visitors passed.");
   }
   static BitmapSource Reflection(int month,double fraction){
     var v=new DrawingVisual();
@@ -267,9 +369,12 @@ namespace FlyingEggs {
     Check(v.Volume==before&&v.Surface(640)>v.Surface(680),"bread displaces existing yolk");
     int visible=0;
     for(int i=0;i<8;i++){
-      double t=Flight.StarTime(i)+522;
-      o.Stars=false;var sky=Flight.Shot(720,360,t,o);
-      o.Stars=true;if(!Equal(sky,Flight.Shot(720,360,t,o)))visible++;
+      // A wing can cover a distant meteor at mid-flight. Sample its path.
+      foreach(double offset in new[]{522,317,781}){
+        double t=Flight.StarTime(i)+offset;
+        o.Stars=false;var sky=Flight.Shot(720,360,t,o);
+        o.Stars=true;if(!Equal(sky,Flight.Shot(720,360,t,o))){visible++;break;}
+      }
     }
     Check(visible==7,"one quiet interval per eight meteor slots");
     var field=new Flight.Gravity();
@@ -303,6 +408,7 @@ namespace FlyingEggs {
   [STAThread] static int Main(){
     try{
       Flight.Seed=4835;
+      AtlasChecks();
       TideChecks();
       Options.FileName=Path.GetFullPath("test-options.txt");
       var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
@@ -312,6 +418,34 @@ namespace FlyingEggs {
       Check(p.Item<TextBlock>("Publisher").Text=="Hatch IQ"&&p.Item<TextBlock>("Publisher").IsVisible,"Hatch IQ subtitle");
       p.Preview.Time=5160;p.Preview.InvalidateVisual();
       SaveWindow(p.Box,"settings.png");
+      foreach(string name in new[]{"Speed","EggSize","ToasterSize"}){
+        var slider=p.Item<Slider>(name);
+        var track=(System.Windows.Controls.Primitives.Track)slider.Template.FindName("PART_Track",slider);
+        double mid=track.Thumb.TranslatePoint(new Point(track.Thumb.ActualWidth/2,0),slider).X;
+        Check(Math.Abs(mid-slider.ActualWidth*.5)<=1&&slider.Value==100,name+" default centered");
+        int tick=50;
+        foreach(double at in slider.Ticks){
+          slider.Value=at;
+          int actual=name=="Speed"?p.Values.Speed:name=="EggSize"?p.Values.EggSize:p.Values.ToasterSize;
+          Check(tick==actual,name+" step "+tick);
+          tick+=name=="Speed"?5:1;
+        }
+        Check(slider.Value==slider.Maximum&&tick==(name=="Speed"?205:161),name+" end");
+        slider.Value=100;
+      }
+      var chanceSlider=p.Item<Slider>("BackgroundChance");
+      Check(chanceSlider.IsVisible&&chanceSlider.Value==100,"visitor default");
+      chanceSlider.Value=0;
+      Check(chanceSlider.IsVisible&&p.Values.Chance==25&&p.Values.BackgroundChance==0,"zero is still editable");
+      chanceSlider.Value=38;
+      var fun=new CheckBoxAutomationPeer(p.Item<CheckBox>("Fun"));
+      var toggle=(IToggleProvider)fun.GetPattern(PatternInterface.Toggle);
+      toggle.Toggle();Pump();
+      Check(!chanceSlider.IsVisible&&!p.Item<TextBlock>("BackgroundPercent").IsVisible&&p.Item<Slider>("Chance").IsVisible,"only background hides");
+      SaveWindow(p.Box,"background-off.png");
+      toggle.Toggle();Pump();
+      Check(chanceSlider.IsVisible&&p.Values.BackgroundChance==38&&p.Item<TextBlock>("BackgroundPercent").Text=="38%","visitor slider restored");
+      SaveWindow(p.Box,"background-on.png");
       var scroll=(ScrollViewer)((DockPanel)p.Box.Content).Children[2];
       Console.WriteLine("Dialog overflow "+scroll.ScrollableHeight);
       Check(scroll.ScrollableHeight<=1||p.Box.MaxHeight<926,"dialog needs scrolling");
@@ -320,12 +454,12 @@ namespace FlyingEggs {
       p.Item<Slider>("Count").Value=250;
       Check(p.Values.Count==150,"UI clamps flock");
       foreach(int speed in new[]{50,100,115,200}){
-        p.Item<Slider>("Speed").Value=speed;
+        p.Item<Slider>("Speed").Value=speed>=100?speed:2*(speed-50);
         Check(p.Values.Rate==speed/115.0&&p.Item<TextBlock>("SpeedValue").Text==speed+"%","speed gauge");
       }
       Click(p.Item<Button>("Pool"));Check(p.Preview.FocusItem==4,"slime preview");
       p.Item<CheckBox>("Sizzle").IsChecked=true;
-      p.Item<RadioButton>("Dir2").IsChecked=true;p.Item<Slider>("EggSize").Value=137;p.Item<Slider>("ToasterSize").Value=74;p.Item<Slider>("Count").Value=46;
+      p.Item<RadioButton>("Dir2").IsChecked=true;p.Item<Slider>("EggSize").Value=100+37/.6;p.Item<Slider>("ToasterSize").Value=48;p.Item<Slider>("Count").Value=46;
       p.Item<RadioButton>("Style3").IsChecked=true;p.Read();
       Check(p.Values.Style==3&&Flight.Model(p.Values,0)==Flight.A.Four,"4-slot only");
       p.Item<RadioButton>("Toast0").IsChecked=true;p.Item<RadioButton>("Style1").IsChecked=true;
@@ -345,6 +479,9 @@ namespace FlyingEggs {
       string[] stored=File.ReadAllLines(Options.FileName);
       File.WriteAllLines(Options.FileName,new ArraySegment<string>(stored,0,18));
       Check(!Options.Read().Holidays&&!Options.Read().Sizzle,"legacy holiday preferences");
+      Check(saved.BackgroundChance==38,"saved while hidden");
+      File.WriteAllLines(Options.FileName,new ArraySegment<string>(stored,0,20));
+      Check(Options.Read().Speed==115&&Options.Read().BackgroundChance==100,"previous version retains pace and event rate");
       stored[11]="250";
       File.WriteAllLines(Options.FileName,new ArraySegment<string>(stored,0,19));
       Check(Options.Read().Count==150&&Options.Read().Sizzle&&Options.Read().Speed==100,"cap old flock and retain choices");
@@ -353,7 +490,7 @@ namespace FlyingEggs {
       var q=new Preferences(saved);
       q.Box.WindowStartupLocation=WindowStartupLocation.Manual;q.Box.Left=-24000;q.Box.Top=-24000;q.Box.ShowInTaskbar=false;q.Box.ShowActivated=false;q.Box.Show();Pump();
       Click(q.Item<Button>("Reset"));
-      Check(!q.Values.Sizzle&&q.Values.Holidays&&q.Values.Night&&q.Values.Fun&&q.Values.Collect&&q.Values.Angles&&q.Values.Chance==25&&q.Values.Speed==100&&q.Values.Count==20&&q.Values.ToastMode==2&&q.Values.Collisions&&q.Values.Toasters&&q.Values.Stars&&q.Values.Cracked&&!q.Values.Calm&&q.Values.Direction==0&&q.Values.EggSize==100&&q.Values.ToasterSize==100,"reset");
+      Check(q.Values.BackgroundChance==100&&!q.Values.Sizzle&&q.Values.Holidays&&q.Values.Night&&q.Values.Fun&&q.Values.Collect&&q.Values.Angles&&q.Values.Chance==25&&q.Values.Speed==100&&q.Values.Count==20&&q.Values.ToastMode==2&&q.Values.Collisions&&q.Values.Toasters&&q.Values.Stars&&q.Values.Cracked&&!q.Values.Calm&&q.Values.Direction==0&&q.Values.EggSize==100&&q.Values.ToasterSize==100,"reset");
       q.Box.Close();Check(Options.Read().Chance==77,"cancel");
       for(int i=0;i<3;i++)for(int j=0;j<4;j++)for(int mask=0;mask<16;mask++){
         var v=new Options{Direction=i,Style=j,ToastMode=(mask%3),Calm=(mask&1)>0,Angles=(mask&2)>0,Toasters=(mask&4)>0,Cracked=(mask&8)>0,Chance=(i*23+j*11+mask)%101};
@@ -371,15 +508,15 @@ namespace FlyingEggs {
         Check(!Equal(Flight.A.Drips[i],Flight.A.Drips[j]),"unique yolk");
       }
       var styles=new System.Collections.Generic.HashSet<int>();
-      for(int a=0;a<10;a++){
+      for(int a=0;a<Art.Families;a++){
         styles.Add(Flight.WingStyle(a,0));
         for(int b=0;b<a;b++){
           Check(!Equal(Flight.A.Wing[32*a],Flight.A.Wing[32*b]),"distinct wing");
           Check(!Equal(Flight.A.Torn[a],Flight.A.Torn[b]),"distinct torn wing");
         }
       }
-      Check(styles.Count==10,"ten families");
-      for(int n=0;n<320;n++){
+      Check(styles.Count==Art.Families&&Flight.Cycle.Length==Art.AllWings,"all wing families");
+      for(int n=0;n<Art.AllWings*32;n++){
         Check(!Equal(Flight.A.Wing[n],Flight.A.Wing[n/32*32+(n+1)%32]),"moving wings");
         var wing=Flight.A.Wing[n];
         int x=Flight.A.OriginX[n],y=Flight.A.OriginY[n];
@@ -393,6 +530,27 @@ namespace FlyingEggs {
         if(pct==25)Console.WriteLine("Longest observed gap at default settings "+gap+" passes.");
       }
       int[] seen=new int[8];
+      int front=0,lit=0,allowed=0;
+      var kinds=new int[Art.Varieties];
+      for(int j=0;j<2400;j++){
+        foreach(int lane in new[]{0,3,4,5,10,11})if(Flight.Costume(12,lane,j,false)!=0)front++;
+        if(Flight.Garland(12,j)>0)lit++;
+        Check(Flight.Garland(10,j)==0&&Flight.Garland(0,j)==0,"seasonal lights");
+        if(Flight.Cracks(4,j))kinds[Flight.ShellKind(4,j)]++;
+        if(Flight.BackgroundAllowed(38,j,905))allowed++;
+      }
+      Check(front>3400&&front<3800&&lit==800,"moderate decorations");
+      Check(allowed>800&&allowed<1010,"event likelihood");
+      Console.WriteLine("Hats "+front+"/14400, lights "+lit+"/2400, 38% events "+allowed+"/2400");
+      for(int kind=0;kind<Art.Varieties;kind++){
+        Check(kinds[kind]>0,"each shade cracks");
+        for(int other=0;other<kind;other++)
+          Check(!Equal(Flight.A.Plain[kind],Flight.A.Plain[other])&&!Equal(Flight.A.Left[kind],Flight.A.Left[other]),"distinct shells and fragments");
+        for(int pattern=0;pattern<12;pattern++)
+          Check(!Equal(Flight.A.Plain[kind],Flight.A.Split[kind,pattern]),"distinct cracks by shade");
+      }
+      for(int wrap=1;wrap<=3;wrap++)foreach(bool wide in new[]{false,true})
+        Check(!Equal(Art.LightString(wide,wrap,0),Art.LightString(wide,wrap,620)),"twinkling bulbs");
       for(int slot=0;slot<1500;slot++){
         seen[Flight.Costume(12,4,slot,false)]++;
         seen[Flight.Costume(10,4,slot,false)]++;
@@ -429,13 +587,23 @@ namespace FlyingEggs {
       Check(!Equal(blank,Flight.Shot(960,540,arrival,skyOpt)),"night visible");
       skyOpt.Night=false;skyOpt.Fun=true;
       Check(!Equal(blank,Flight.Shot(960,540,arrival,skyOpt)),"orbiter visible");
+      skyOpt.BackgroundChance=0;
+      Check(Equal(blank,Flight.Shot(960,540,arrival,skyOpt)),"zero visitor chance");
+      skyOpt.BackgroundChance=100;
+      long leviathan=0;while(Flight.GuestIndex(leviathan)!=8)leviathan++;
+      double flyby=Flight.Arrival(leviathan)+11750;
+      var withShip=Flight.Shot(960,540,flyby,skyOpt);
+      skyOpt.BackgroundChance=0;
+      var noShip=Flight.Shot(960,540,flyby,skyOpt);
+      skyOpt.Fun=false;skyOpt.BackgroundChance=100;
+      Check(!Equal(withShip,noShip)&&Equal(noShip,Flight.Shot(960,540,flyby,skyOpt)),"ship in normal rotation and fun control");
       for(int j=0;j<100;j++){double dt=Flight.Arrival(j+1)-Flight.Arrival(j);Check(dt>=182000&&dt<=358000,"visitor cadence");}
       Check(Flight.Lamps(0)==0&&Flight.Lamps(1)==1&&Flight.Lamps(3)==1&&Flight.Lamps(6)==0,"headlights");
       Check(Flight.WheelFrame(0)==Flight.WheelFrame(6)&&Flight.WheelFrame(0)!=Flight.WheelFrame(2),"wheels");
       Check(!Equal(Flight.A.Swimmer[0],Flight.A.Swimmer[14]),"waving astronaut");
       var orbiters=new System.Collections.Generic.HashSet<int>();
       for(int i=0;i<Flight.Visitors.Length;i++)orbiters.Add(Flight.GuestIndex(i));
-      Check(orbiters.Count==8,"eight unique visitors");
+      Check(orbiters.Count==12,"twelve unique visitors");
       for(int i=0;i<Flight.Visitors.Length;i++){
         var frame=new DrawingVisual();
         using(var g=frame.RenderOpen())Flight.Orbit(g,480,176,2500,i);

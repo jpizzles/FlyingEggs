@@ -1,5 +1,7 @@
 using System;
 using System.Drawing;
+using System.IO;
+using System.IO.Compression;
 using System.Drawing.Drawing2D;
 using System.Windows.Media.Imaging;
 
@@ -40,9 +42,47 @@ namespace FlyingEggs {
       "352344 584372 79518e 9674b2 b892cd e4bce2 f1ddf7 fff0fc",
       "25413e 295c5d 407978 549890 75b6a1 9fd2ad d1edca f6ffee",
       "322632 53393b 7b5350 a57865 c6a280 e7c7a0 f9e6c2 fff9e7",
-      "182540 303657 485285 646ea4 94a5de cad6fa e0eafa ffffff"};
-   internal readonly BitmapSource[] Torn=new BitmapSource[10],Loose=new BitmapSource[10];
-   internal readonly int[] OriginX=new int[320],OriginY=new int[320];
+      "182540 303657 485285 646ea4 94a5de cad6fa e0eafa ffffff",
+      "1b1721 30252a 4b3730 694c38 8f7051 b29472 d7bb8e f6deac",
+      "141c2d 283041 3f4a62 586986 75889e a4b3be cdd4d5 f5ecd8",
+      "202333 33364a 44495b 656a80 9295a5 c6ced6 e5e8eb fff8ed",
+      "142732 265457 247672 42a789 85c58b b6dd97 f6cf85 fff9b2",
+      "33202a 60392c 905031 b46b37 d2874e e4ac70 f4ce99 ffe7bb",
+      "271d2b 483237 795943 a78158 c2a174 e2be8e f0d6af fff8dd",
+      "142341 233569 27528a 2b76ab 4899c4 21bacd 7cebea d2fffa",
+      "302030 603032 963f2b bc6032 cd7c43 e6a15b f7cf87 fff1c9"};
+   internal readonly BitmapSource[] Torn=new BitmapSource[Families],Loose=new BitmapSource[Families];
+   internal readonly int[] OriginX=new int[AllWings*32],OriginY=new int[AllWings*32];
+   // Prepare the expensive feather geometry once at build time. The saver
+   // loads the same cropped, frozen sprites without drawing on the UI thread.
+   static void WriteFrame(BinaryWriter output,BitmapSource frame){
+     int w=frame.PixelWidth,h=frame.PixelHeight;
+     output.Write(w);output.Write(h);
+     var pixels=new byte[w*h*4];frame.CopyPixels(pixels,w*4,0);output.Write(pixels);
+   }
+   static BitmapSource ReadFrame(BinaryReader input){
+     int w=input.ReadInt32(),h=input.ReadInt32();
+     var b=BitmapSource.Create(w,h,96,96,System.Windows.Media.PixelFormats.Pbgra32,null,input.ReadBytes(w*h*4),w*4);
+     b.Freeze();return b;
+   }
+   internal void WriteWings(Stream stream){
+     using(var output=new BinaryWriter(new DeflateStream(stream,CompressionMode.Compress))){
+       for(int i=0;i<Wing.Length;i++){
+         output.Write(OriginX[i]);output.Write(OriginY[i]);
+         WriteFrame(output,Wing[i]);WriteFrame(output,Far[i]);
+       }
+       for(int j=0;j<Families;j++){WriteFrame(output,Torn[j]);WriteFrame(output,Loose[j]);}
+     }
+   }
+   internal void ReadWings(Stream stream){
+     using(var input=new BinaryReader(new DeflateStream(stream,CompressionMode.Decompress))){
+       for(int i=0;i<Wing.Length;i++){
+         OriginX[i]=input.ReadInt32();OriginY[i]=input.ReadInt32();
+         Wing[i]=ReadFrame(input);Far[i]=ReadFrame(input);
+       }
+       for(int j=0;j<Families;j++){Torn[j]=ReadFrame(input);Loose[j]=ReadFrame(input);}
+     }
+   }
    internal void Bake(int index){
      int family=index/32;
      var src=Feathers(index%32,family);
@@ -62,7 +102,7 @@ namespace FlyingEggs {
        colors[i]=unchecked((int)0xff000000)|(((c>>16&255)*78/100)<<16)|(((c>>8&255)*80/100)<<8)|(c&255)*87/100;
      }
      Far[index]=BitmapSource.Create(tw,th,96,96,src.Format,null,colors,tw*4);Far[index].Freeze();
-     if(index%32==9){
+     if(index%32==9&&family!=Mechanical){
        Torn[family]=Pixels(104,148,delegate(int x,int y){
          y+=76;
          return x>(x1-20)*.44+13+Math.Abs(y%18-9)+(int)(Noise(x/3,y/6)*7)?0:buf[y*w+x];
@@ -210,17 +250,184 @@ namespace FlyingEggs {
        Stroke(g,0xecf6ff,3,14,0,34,-12,48,-14);
      }
    }
+   // The outer primaries, inner secondaries and leading wrist have distinct
+   // outlines. Coordinates are in the plane of an open wing, tip to shoulder.
+   internal const int Families=18;
+   sealed class Profile {
+     internal readonly int Span,Arc,Width,Wrist;
+     internal readonly double Fold;
+     internal readonly int[] Tips;
+     internal Profile(int arc,int width,int wrist,double fold,params int[] tips){
+       Arc=arc;Width=width;Wrist=wrist;Fold=fold;Tips=tips;Span=tips[0];
+     }
+   }
+   static readonly Profile[] Birds={
+     // Eagle, falcon, albatross, hummingbird, sparrow, owl, kingfisher, pheasant.
+     new Profile(41,15,57,.26, 137,-36, 142,-21, 141,-6, 134,9, 124,22, 110,31, 97,36, 85,39, 73,40, 61,40, 49,39, 37,36, 25,32, 14,25),
+     new Profile(49,13,52,.37, 138,-8, 126,1, 114,9, 102,15, 89,19, 77,20, 65,21, 53,21, 41,20, 30,18, 19,16, 10,12),
+     new Profile(25,10,68,.14, 148,-19, 142,-12, 132,-6, 121,-3, 109,-2, 97,0, 85,3, 73,6, 61,10, 49,12, 37,13, 25,12, 13,10),
+     new Profile(58,9,23,.06, 72,-13, 71,-6, 67,1, 61,8, 53,13, 44,16, 35,16, 26,14, 17,11, 9,7),
+     new Profile(49,12,33,.36, 82,-23, 89,-14, 91,-4, 89,7, 84,16, 75,24, 64,29, 53,32, 42,32, 31,30, 20,26, 10,19),
+     new Profile(39,17,52,.28, 110,-27, 123,-15, 128,-2, 127,12, 121,25, 111,35, 99,42, 86,46, 73,48, 60,48, 47,46, 34,43, 21,38, 11,29),
+     new Profile(54,11,31,.31, 85,-32, 94,-24, 99,-14, 99,-4, 95,6, 89,15, 80,22, 69,27, 58,29, 47,29, 36,28, 25,24, 14,18),
+     new Profile(47,14,41,.42, 110,-20, 114,-8, 113,4, 108,16, 100,26, 89,34, 77,39, 65,41, 53,42, 41,41, 29,38, 17,32, 9,20)
+   };
+   // Draw a curved shaft between the two unequal webs. The soft tips of
+   // secondaries overlap, while the outer fingers separate under load.
+   static void Quill(Graphics g,PointF start,PointF end,float breadth,float bow,int[] p,int tone,bool barred,bool pointed){
+     float dx=end.X-start.X,dy=end.Y-start.Y;
+     float len=(float)Math.Sqrt(dx*dx+dy*dy);
+     if(len<2)return;
+     var state=g.Save();
+     g.TranslateTransform(start.X,start.Y);
+     g.RotateTransform((float)(Math.Atan2(dy,dx)*180/Math.PI));
+     float r=breadth*.5f, tip=pointed?.13f:.77f;
+     using(var path=new GraphicsPath()){
+       path.AddBezier(0,0,len*.25f,bow-r*1.18f,len*.96f,bow-r*tip,len,0);
+       path.AddBezier(len,0,len*.94f,bow+r*tip*1.5f,len*.25f,bow+r*1.64f,0,0);
+       using(var pen=new Pen(C(p[0]),2.5f))g.DrawPath(pen,path);
+       using(var fill=new SolidBrush(C(p[tone])))g.FillPath(fill,path);
+       g.SetClip(path);
+       using(var lit=new SolidBrush(C(p[tone+1])))g.FillPolygon(lit,new[]{
+         new PointF(0,0),new PointF(len*.52f,bow*.8f),new PointF(len,0),new PointF(len,-r*3),new PointF(0,-r*3)});
+       if(barred)for(int i=0;i<3;i++){
+         int x=(int)len-6-i*11;
+         if(x<5)break;
+         Stroke(g,p[tone-1],3,x-3,-12,x,0,x-4,12);
+         Stroke(g,p[tone+2],1,x-1,-12,x+2,0,x-2,12);
+       }
+       using(var pen=new Pen(C(p[tone+2]),1))g.DrawBezier(pen,0,0,len*.32f,bow,len*.62f,bow,len*.94f,0);
+       if(!pointed)using(var pen=new Pen(C(p[tone+1]),2))g.DrawLine(pen,len-2,-r,len-3,r);
+     }
+     g.Restore(state);
+   }
+   static void BirdWing(Graphics g,int family,double phase,int[] pal){
+     var shape=Birds[family-10];
+     bool hover=family==13;
+     double back=Math.Max(0,-Math.Sin(phase));
+     double fold=shape.Fold*back*back;
+     double sweep=hover?.36*Math.Sin(2*phase):.09*Math.Sin(phase);
+     double arm=-shape.Arc*Math.PI/180*Math.Cos(phase)+sweep;
+     double hand=-shape.Arc*Math.PI/180*Math.Cos(phase-(hover?.12:.48))+sweep+fold*.83;
+     double chord=hover?.36+.64*Math.Abs(Math.Sin(phase+.35)):1-.62*back;
+     double joint=shape.Wrist,elbow=-shape.Span*(family==11?.24:family==12?.065:.145);
+     double elbowX=joint*(1-fold),elbowY=elbow*chord-17*fold;
+     Func<double,double,PointF> project=delegate(double x,double y){
+       double f=Math.Min(1,x/joint);
+       double u=elbowX*f,v=elbowY*f;
+       double a=Math.Max(0,x-joint)*(1-fold*.4),b=(y-elbow*f)*chord;
+       double pitch=arm+(hand-arm)*f;
+       return new PointF((float)(u*Math.Cos(arm)-v*Math.Sin(arm)+a*Math.Cos(hand)-b*Math.Sin(pitch)),
+                         (float)(u*Math.Sin(arm)+v*Math.Cos(arm)+a*Math.Sin(hand)+b*Math.Cos(pitch)));
+     };
+     int count=shape.Tips.Length/2;
+     // The inner rows are anchored along the arm. Overlapping coverts
+     // follow the leading edge and hide the bases of the flight feathers.
+     for(int layer=0;layer<3;layer++){
+       for(int i=count-1;i>=0;i--){
+         double tx=shape.Tips[2*i],ty=shape.Tips[2*i+1];
+         double x=Math.Min(joint,tx*.73),y=elbow*x/joint;
+         double reach=layer==0?1:layer==1?.58:.27;
+         double root=layer==0?.88:layer==1?.68:.5;
+         if(layer>0){
+           // Stagger the small coverts along the wrist, rather than letting
+           // every feather converge at one point.
+           double position=1-i/(double)count;
+           x=joint*position;
+           y=elbow*position;
+           reach*=.91+.09*Math.Sin(i*2.6);
+         }
+         int tone=layer==0?2:layer==1?3:4;
+         if(family==10||family==16)tone=layer==0?2:layer==1?5:3;
+         if(family==12)tone=i<4?2:5;
+         if(i%3==1&&tone<5)tone++;
+         bool barred=(family==15||family==17||family==11&&i>4)&&layer==0;
+         bool pointed=layer==0&&(family==11||family==12||family==13||family==10&&i<5);
+         float width=(float)((shape.Width+(layer==0?0:layer==1?1:-2))*(.57+.53*chord));
+         var a=project(x*root,y*root);
+         var b=project(x+(tx-x)*reach,y+(ty-y)*reach);
+         Quill(g,a,b,width,(float)((i<4?-4:3)*chord*reach),pal,tone,barred,pointed);
+       }
+     }
+     for(int j=6;j>=1;j--){
+       double a=j/7.0,b=a*.63;
+       var start=project(joint*b,elbow*b);
+       var end=project(joint*a+5,elbow*a+7*chord);
+       Quill(g,start,end,(float)((5+shape.Width*.34)*(.7+.3*chord)),1,pal,3+j%2,false,false);
+     }
+   }
+   // Only the cube can fit these mechanical pinions. Keep their 32 poses
+   // outside the range used by the ordinary flock and settings inspector.
+   internal const int Mechanical=Families,AllWings=Families+1;
+   // A slotted hinge, never a second illuminated lens.
+   static void Hinge(Graphics g,int x,int y,int size){
+     var state=g.Save();
+     g.TranslateTransform(x,y);
+     g.ScaleTransform(size/14f,size/14f);
+     Poly(g,0x0d1116,-15,-5,-6,-13,8,-12,16,-4,13,7,6,12,-9,10,-15,4);
+     Poly(g,0x636870,-13,-5,-5,-11,7,-10,14,-4,10,6,5,10,-8,8,-13,3);
+     Poly(g,0x30363a,-13,0,13,-4,10,6,5,10,-8,8,-13,3);
+     Stroke(g,0xd1d2c7,1,-13,-4,-5,-11,7,-10,13,-5);
+     for(int j=-1;j<=1;j++){
+       int a=j*6;
+       Stroke(g,0x0c0f12,4,a-2,-6,a+1,5);
+       Stroke(g,0x8a8e88,1,a,-6,a+3,4);
+     }
+     g.Restore(state);
+   }
+   static BitmapSource MetalWing(double phase){
+     return Pixels(192,300,null,delegate(Graphics g){
+       g.TranslateTransform(20,150);
+       double fold=Math.Max(0,-Math.Sin(phase)),stroke=Math.Cos(phase);
+       double wrist=-.82*stroke-.13;
+       int x=(int)(39*Math.Cos(wrist)),y=(int)(39*Math.Sin(wrist));
+       for(int j=10;j>=0;j--){
+         var state=g.Save();
+         g.TranslateTransform(x,y);
+         double f=j/10.0;
+         double opening=(f*1.72-.22)*(1-.46*fold);
+         double hinge=opening-.74*Math.Cos(phase-.4-f*.22)-.11+fold*.13;
+         g.RotateTransform((float)(hinge*180/Math.PI));
+         int len=(int)((107-58*f*f)*(1-.18*fold));
+         int mid=len*6/10;
+         Poly(g,0x0a0e12,0,-5,mid,-11,len,-8,len-16,4,19,11,0,7);
+         Poly(g,0x696f73,10,-3,mid,-9,len,-8,len-16,2,15,9);
+         Poly(g,0xb7b8af,mid,-7,len-1,-8,len-19,-1,mid-13,4);
+         Stroke(g,0xe4e2cc,1,mid,-8,len-1,-8,len-15,-3);
+         Stroke(g,0x23272d,2,16,4,mid,2,len-12,-4);
+         Poly(g,0x1e2427,4,-5,mid-15,-9,mid+7,-4,mid-3,2,5,8);
+         Stroke(g,0x737976,2,9,-5,mid-16,-8,mid+3,-4);
+         Stroke(g,0x287603,4,8,3,mid-6,-1,mid+8,-1);
+         Stroke(g,0x9afe36,2,10,2,mid-7,-2,mid+7,-2);
+         if(j%3==1)Stroke(g,0xaafd3c,1,mid,-1,len-21,-2);
+         for(int b=mid+8;b<len-13;b+=7)Stroke(g,0x646862,1,b,-6,b-4,-3);
+         Stroke(g,0xccffa4,1,mid-5,-2,mid,-2);
+         Orb(g,0x8e9991,14,-6,4,4);Orb(g,0x121820,15,-5,2,2);
+         g.Restore(state);
+       }
+       Tube(g,15,0x43484d,0xa5a59a,0,0,x/2,4,x/2,y,x,y);
+       Tube(g,6,0x25312c,0x9afb35,1,5,x/2,13,x/2,y+8,x,y+4);
+       Tube(g,4,0x272927,0x969c96,1,-5,x/3,-19,x/2,y-12,x,y-7);
+       var leads=g.Save();
+       g.TranslateTransform(x,y);g.RotateTransform((float)((-.74*Math.Cos(phase-.5)-.11+fold*.13)*180/Math.PI));
+       Tube(g,4,0x21461c,0x9aff31,4,2,27,1,44,27,78,14);
+       g.Restore(leads);
+       Hinge(g,x,y,14);Hinge(g,2,0,9);
+     });
+   }
    static BitmapSource Feathers(int frame,int family){
      double phase=frame*Math.PI/16,lift=Math.Cos(phase),fold=Math.Max(0,-Math.Sin(phase));
      double tip=Math.Cos(phase-.24),extend=1-.09*fold;
      double wx=44-9*lift*lift-7*fold,wy=-36*lift;
+     if(family==Mechanical)return MetalWing(phase);
      int[] pal=Colors(Palettes[family]);
-     if(lift<-.3)for(int j=6;j>0;j--)pal[j]=pal[j-1];
+     if(family<10&&lift<-.3)for(int j=6;j>0;j--)pal[j]=pal[j-1];
      double[] topX={78,92,98,98,94,88,77,63},topY={-110,-96,-81,-66,-51,-37,-25,-17};
      double[] midX={126,125,119,110,98,84,70,57},midY={30,16,3,-8,-16,-21,-24,-25};
      double[] lowX={62,76,86,91,92,87,78,64},lowY={110,100,87,73,61,47,36,25};
      return Pixels(192,300,null,delegate(Graphics g){
        g.TranslateTransform(20,150);
+       if(family>=10){BirdWing(g,family,phase,pal);return;}
        if(family!=0){SpreadWing(g,family,phase,pal);return;}
        for(int tier=0;tier<3;tier++){
          int last=8-1-tier;

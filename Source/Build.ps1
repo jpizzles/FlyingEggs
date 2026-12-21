@@ -8,7 +8,7 @@ try {
     if ($LASTEXITCODE) {throw "Icon compilation failed"}
     & .\BuildIcon.exe
     if ($LASTEXITCODE) {throw "Icon creation failed"}
-    & "$fx\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ @refs '/out:..\Flying Eggs.scr' /win32icon:FlyingEggs.ico /win32manifest:App.manifest /resource:Preferences.xaml,Preferences.xaml Art.cs Plumes.cs Liquid.cs Frankie.cs Seasons.cs Orbit.cs Sunlight.cs Flight.cs Gravity.cs Ships.cs Sky.cs Slime.cs Reservoir.cs Collisions.cs Setup.cs App.cs
+    & "$fx\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ @refs '/out:..\Flying Eggs.scr' /win32icon:FlyingEggs.ico /win32manifest:App.manifest /resource:Preferences.xaml,Preferences.xaml /resource:Wings.bin,Wings.bin Art.cs Plumes.cs Liquid.cs Frankie.cs Seasons.cs Orbit.cs Sunlight.cs Flight.cs Gravity.cs Ships.cs Sky.cs Slime.cs Reservoir.cs Collisions.cs Setup.cs App.cs
     if ($LASTEXITCODE) {throw "Screensaver compilation failed"}
     Get-FileHash -LiteralPath '..\Flying Eggs.scr'
 } finally {

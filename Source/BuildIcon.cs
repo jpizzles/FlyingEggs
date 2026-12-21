@@ -4,7 +4,11 @@ using System.IO;
 namespace FlyingEggs {
  internal class BuildIcon {
    [STAThread] public static void Generate(string name){
-      var img=new Art().Broken;
+      var art=new Art();
+      var img=art.Broken;
+#if ICON
+      art.WriteWings(File.Create("Wings.bin"));
+#endif
       var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(img));
       using(var ms=new MemoryStream())using(var w=new BinaryWriter(File.Create(name))){
         png.Save(ms);

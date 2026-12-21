@@ -18,7 +18,7 @@ namespace FlyingEggs {
      if(pass%2==1&&Encounter(pass-1,chance))total++;
      return (int)((total*5+(uint)Seed%11)%11);
    }
-   static void Pair(DrawingContext g,double w,double h,double ms,long pass,double k,Options o,bool crash,bool demo,int sample,Reservoir lake,double bottom,Gravity field=null){
+   static void Pair(DrawingContext g,double w,double h,double ms,long pass,double k,Options o,bool crash,bool demo,int sample,Reservoir lake,double bottom,Gravity field=null,int season=0){
      int style=demo?sample:CrashIndex(pass,o.Chance);
      // Plan the approach backwards from tangency. A faster egg overtakes
      // the leader in one-way mode. In two-way mode they meet head on.
@@ -29,6 +29,7 @@ namespace FlyingEggs {
      if(demo){meet=w*.5;level=h*.44;}
      double carry=o.Direction==2?0:dir*(w+86*k)/11.6;
      for(int j=0;j<2;j++){
+       int hat=season==12?Costume(season,j+10,pass,false):0;
        double sign=j==0?-1:1;
        double course=o.Direction==2?-sign:dir;
        bool ahead=course*sign>0;
@@ -44,9 +45,9 @@ namespace FlyingEggs {
        }
        if(field!=null){
          bool held=field.Has(10+j,pass);
-         if((held||!crash||t<0)&&field.Swallow(g,j+10,pass,x,y,k/4,WingStyle(j+10,pass),course))continue;
+         if((held||!crash||t<0)&&field.Swallow(g,j+10,pass,x,y,k/4,WingStyle(j+10,pass),course,hat))continue;
          if(crash&&t>=0&&field.Has(11-j,pass)){
-           Bird(g,A.Whole,x,y,k/4,course,Beat(ms,j+10,WingStyle(j+10,pass)),0,0,WingStyle(j+10,pass));
+           Bird(g,A.Plain[ShellKind(j+10,pass)],x,y,k/4,course,Beat(ms,j+10,WingStyle(j+10,pass)),0,0,WingStyle(j+10,pass),hat,ms);
            continue;
          }
        }
@@ -54,7 +55,7 @@ namespace FlyingEggs {
          Break(g,end,level,carry,k,h,t,pass,j,style,bottom,lake,course,Beat(ms-1000*t,j+10,WingStyle(j+10,pass)));continue;
        }
        if(x< -42*k||x>w+42*k)continue;
-       Bird(g,A.Whole,x,y,k/4,course,Beat(ms,j+10,WingStyle(j+10,pass)),0,0,WingStyle(j+10,pass));
+       Bird(g,A.Plain[ShellKind(j+10,pass)],x,y,k/4,course,Beat(ms,j+10,WingStyle(j+10,pass)),0,0,WingStyle(j+10,pass),hat,ms);
      }
    }
    // Shell fragments and droplets inherit the pair's incoming motion.
@@ -125,12 +126,12 @@ namespace FlyingEggs {
    static readonly double[] LiftSpeed={.78,1.18,.69,.47,.56,.94,.58,1.32,1.06,1.16,1.29};
    static void Break(DrawingContext g,double x,double y,double carry,double k,double h,double t,long pass,int j,int style,double bottom,Reservoir lake,double course,int beat,bool beam=false){
      double sign=j==0?-1:1;
-     int family=WingStyle(j+10,pass);
+     int id=beam?8:j+10,family=WingStyle(id,pass),kind=ShellKind(id,pass);
      long seed=pass*71+style*23+j;
      double delay=.055+(style==6&&j==1?.16:.04*Rand(j,seed,39));
      double acceleration=h*.87;
      if(t<delay){
-       Bird(g,A.Cracks[(style+j*7)%12],x+carry*t,y+acceleration*t*t,k/4,course,beat,0,0,family);return;
+       Bird(g,A.Split[kind,(style+j*7)%12],x+carry*t,y+acceleration*t*t,k/4,course,beat,0,0,family);return;
      }
      x+=carry*delay;y+=acceleration*delay*delay;t-=delay;
      if(t>4)return;
@@ -159,7 +160,7 @@ namespace FlyingEggs {
          dx=edge*(32+61*p);dy=-24-58*r;spin=(q-.5)*520;
          size*=.36+.5*r;ground=2;
        }else if(large){
-         img=side<0?A.LeftShell:A.RightShell;
+         img=side<0?A.Left[kind]:A.Right[kind];
          dx=sign*33+side*(19+24*r);dy=-18-54*q;
          spin=side*(115+212*p);ground=10;
          if(style==3){dx*=.48;dy=10+12*q;}

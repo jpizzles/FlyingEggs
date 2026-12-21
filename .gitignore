@@ -2,6 +2,7 @@
 /*.scr
 /*.zip
 /Source/*.ico
+/Source/Wings.bin
 /Source/*.exe
 /Source/*.pdb
 /Tests/*.exe

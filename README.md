@@ -2,13 +2,21 @@
 
 A pixel-art screen saver for Windows 11 x64. Winged eggs sail through the dark, a toaster occasionally pops breakfast into the air, and a collision can leave a little golden tide across the bottom of your monitor.
 
-**[Download the Windows installer (.msi)](https://github.com/jpizzles/FlyingEggs/releases/download/v1.1.4/FlyingEggs-1.1.4-x64.msi)** · [Portable ZIP](https://github.com/jpizzles/FlyingEggs/releases/latest/download/FlyingEggs-Windows-x64.zip) · [See the toast splash and sink](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Tide.mp4) · [Watch the latest highlights](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Highlights.mp4) · [Watch the flight](https://github.com/jpizzles/FlyingEggs/releases/latest/download/FlyingEggs.mp4) · [Watch all 11 crashes](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Crashes.mp4) · [Wings and holidays](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Wings.mp4) · [Meet the visitors](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Visitors.mp4) · [See the slime, Frankie and warp jump](https://github.com/jpizzles/FlyingEggs/releases/latest/download/October.mp4)
+**[Download the Windows installer (.msi)](https://github.com/jpizzles/FlyingEggs/releases/download/v1.1.5/FlyingEggs-1.1.5-x64.msi)** · [Portable ZIP](https://github.com/jpizzles/FlyingEggs/releases/latest/download/FlyingEggs-Windows-x64.zip) · [Watch the fighter attack](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Fighter.mp4) · [Watch the cube encounter](https://github.com/jpizzles/FlyingEggs/releases/latest/download/Cube.mp4) · [Watch the full preview](https://github.com/jpizzles/FlyingEggs/releases/latest/download/December.mp4)
 
-![Winged eggs and toast in flight](Media/flight.png)
+![Flying Eggs with December hats and lights](Media/december.png)
+
+## New in 1.1.5
+
+Watch a fighter line up a shot, or follow an egg through a tractor beam to see what flies back out. The cube gives its passenger mechanical wings and one glowing eye.
+
+![The same mechanical egg with its eye bright and dim](Media/lens.png)
+
+Turn on **Background fun** and adjust **Background chance** to choose how often visitors appear. For a quieter sky, lower the slider or switch visitors off.
 
 ## Install on Windows 11
 
-1. Open **FlyingEggs-1.1.4-x64.msi** and select **Install**. It sets Flying Eggs as the screen saver for your Windows account. No extraction or command scripts are needed.
+1. Open **FlyingEggs-1.1.5-x64.msi** and select **Install**. It sets Flying Eggs as the screen saver for your Windows account. No extraction or command scripts are needed.
 2. Open **Flying Eggs Settings** from Start. Choose **Full screen** to try it, then press Escape to return. Choose **Save** to keep your changes.
 
 The installer is unsigned. It keeps your existing preferences, wait time and sign-in settings. It installs separately from the older ZIP version. If you already use the ZIP version, you can keep it as your previous screen saver.
@@ -32,16 +40,16 @@ Keep the extracted folder. **Preview.cmd** shows your saved configuration full s
 ## Make it yours
 
 - **Flight** — Choose right to left, left to right, or both. Vary the angles or fly level. Four of the default 20 flyers are small, slow-moving eggs in the distance.
-- **Speed** — Choose 50% to 200%. The starting speed is 100%. Use 115% for the previous pace. **Slow flight** plays the action at 35% of your selected speed, including wingbeats, falls and splashes.
-- **Wings** — Each egg keeps its wings for the whole crossing. Tiny wings flutter while big wings pause and glide. Look for the classic feathers, tiny gold wings, bat, swan, dragonfly, monarch, hummingbird, peacock fan, owl and swift. Four of the impacts can tear a wing and scatter its tips.
+- **Speed** — Choose 50% to 200%. The midpoint on the speed and both size sliders is 100%. Use 115% for the previous pace. **Slow flight** plays the action at 35% of your selected speed, including wingbeats, falls and splashes.
+- **Wings** — Each egg keeps its wings for the whole crossing. Eggs and toasters share 18 wing styles. Tiny wings flutter while big wings pause and glide. Eight bird-inspired designs include the eagle, falcon, albatross, hummingbird, sparrow, owl, kingfisher and pheasant. Four of the impacts can tear a wing and scatter its tips.
 - **Scale** — Set the flock size from 5 to 150 and size eggs and toasters separately from 50% to 160%. Both sizes start at 100%. Existing preferences carry over, with larger flocks limited to 150.
 - **Breakfast** — Choose Classic, Modern, the red four-slot toaster or All. Some of the two-slot models have patches of rust. Toast can be normal, burnt or mixed. A toaster sometimes launches a slice. Watch it splash, soak up yolk and sink. Turn off Flying toasters to keep just the free-floating toast.
-- **Cracks and collisions** — Twelve different fractures leak yolk. Collisions are independent of cracked eggs. At the default 25% chance, a pair crashes about once every 74 seconds on average. Set the chance to zero or turn off egg collisions for a peaceful flight.
+- **Cracks and collisions** — Off-white, cream and brown eggs can be plain or speckled. Twelve fine fracture patterns can leak yolk on any shell. Collisions are independent of cracked eggs. At the default 25% chance, a pair crashes about once every 74 seconds on average. Set the chance to zero or turn off egg collisions for a peaceful flight.
 - **Collect yolk** — Drops and spills send ripples out from each landing. The pool rises with each splash and stays within the bottom 5% of each display. It clears ten minutes after the first splash. Turn collection off to keep just the individual splashes.
 - **Night sky** — Look for small distant streaks between brighter meteors. Switch twinkling stars, shooting stars and background visitors on or off separately. Turn all three off for a plain sky.
-- **Background fun** — One visitor passes every few minutes. Watch for the station’s blinking lights, sunlight sweeping across a Starlink panel, a waving astronaut, a red Tesla Roadster with spinning wheels and flashing headlights, a frozen astronaut drifting apart from a loose helmet, Frankie wagging her tail and eating bacon, the Enterprise or the Death Star. The Enterprise levels out before jumping to warp. The Death Star brings a target egg, charges its beam and fires. Turn off Background fun to skip visitors and black holes.
+- **Background fun** — At the default 100% background chance, one visitor passes every few minutes. Lower the percentage to skip some visits and black holes. Turning off Background fun hides the slider and remembers the percentage. Watch for the station’s blinking lights, sunlight sweeping across a Starlink panel, a waving astronaut, a red Tesla Roadster with spinning wheels and flashing headlights, a frozen astronaut drifting apart from a loose helmet, Frankie wagging her tail and eating bacon, the Enterprise or the Death Star. The Enterprise levels out before jumping to warp. The Death Star brings a target egg, charges its beam and fires. A ribbed ship drifts past. The twin-panel fighter banks into a dive, fires three bursts at a flying egg and pulls up as the shell shatters. Two ships can draw in a passing egg with a green tractor beam. Only the cube returns an armored egg with mechanical wings and a single pulsing green eye.
 - **Black holes** — At irregular intervals, a small patch of the sky pulls nearby objects into a spiral. Stars curl around a slowly turning blue vortex. With Shooting stars on, watch a meteor trail bend toward the center. Captured eggs crack and their shells and yolk follow the same spiral. Objects beyond its reach keep flying.
-- **Holidays** — In December, a few eggs wear bobbing Santa hats, striped elf hats or knit caps. October brings stitched monsters, mummies and a witch on a broom. Leave Cracked eggs on for rotten shells and sticky green yolk. Turn Holidays off to skip both seasons. The calendar uses your local date. With Background fun on, look for red and green lights and a Santa hat in December. The satellite panels also reflect Santa and his reindeer as they fly past. In October, a masked astronaut passes a leaking station with creatures in the hatches and drifting cartoon body parts.
+- **Holidays** — In December, a few eggs wear bobbing Santa hats, striped elf hats or knit caps. About one in four foreground eggs wears a hat, and one in three toasters carries a string of multicolored lights. October brings stitched monsters, mummies and a witch on a broom. Leave Cracked eggs on for rotten shells and sticky green yolk. Turn Holidays off to skip both seasons. The calendar uses your local date. With Background fun on, look for red and green lights and a Santa hat in December. The satellite panels also reflect Santa and his reindeer as they fly past. In October, a masked astronaut passes a leaking station with creatures in the hatches and drifting cartoon body parts.
 - **October slime** — With Holidays and Collect yolk on, the pool turns green. Bubbles swell and burst in little showers of steam. Turn on October sizzle sound for a soft hiss at each burst. Sound starts off. With Background fun on, a three-eyed crawler sometimes climbs out and runs away.
 - **Frankie** — She braces the bacon with her paw and pulls it into her mouth with each bite, scattering crumbs as she chews. With Holidays on, she wears a Santa hat in December. In October she slurps up a wriggling space critter that drips steaming slime.
 
@@ -53,7 +61,9 @@ Keep the extracted folder. **Preview.cmd** shows your saved configuration full s
 
 ![An egg caught at the edge of the black hole](Media/gravity.png)
 
-![All ten pairs of wings](Media/wings.png)
+![Eight new bird-inspired wing styles](Media/plumage.png)
+
+![The original ten pairs of wings](Media/wings.png)
 
 ![Three Christmas hats and the Halloween flock](Media/holidays.png)
 

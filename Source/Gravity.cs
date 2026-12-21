@@ -57,7 +57,8 @@ namespace FlyingEggs {
      internal static double Start(long n){
        double start=n*217000+45000+116000*Rand(0,n,802);
        long orbit=(long)(start/270000);
-       if(GuestIndex(orbit)==6&&start<Arrival(orbit)+24000&&start+13000>Arrival(orbit))start=Arrival(orbit)+26000;
+       int guest=GuestIndex(orbit);
+       if((guest==6||guest==9||guest==10||guest==11)&&start<Arrival(orbit)+24000&&start+13000>Arrival(orbit))start=Arrival(orbit)+26000;
        return start;
      }
      static double Smooth(double v){v=Math.Max(0,Math.Min(1,v));return v*v*(3-2*v);}
@@ -76,7 +77,7 @@ namespace FlyingEggs {
          if(i==1||i==2||i>=4&&i-1>=o.Count-2)continue;
          double period=Duration(i);
          for(int j=0;j<6;j++){
-           double age=Start(n)+2200+j*1000+Track(i)*2201+(i>=4?period*.5:0)+Rand(i,0,7)*2400;
+           double age=Start(n)+2200+j*1000+LaneOffset(i);
            long c=(long)(age/period);
            double delay=Rand(i,c,73)*1020;
            double u=(age%period-delay)/(period-delay);
@@ -141,7 +142,7 @@ namespace FlyingEggs {
        double range=Math.Sqrt((x-X)*(x-X)+(y-Y)*(y-Y));
        size*=(1-weight*q)*Smooth((range/R-.26*Open)*13);
      }
-     internal bool Swallow(DrawingContext g,int id,long pass,double x,double y,double scale=0,int family=0,double dir=-1){
+     internal bool Swallow(DrawingContext g,int id,long pass,double x,double y,double scale=0,int family=0,double dir=-1,int look=0){
        Catch item;
        if(!caught.TryGetValue(id,out item)||item.Pass!=pass){
          if(Age<750||Age>(id==301?9350:8750)||Open<=0)return false;
@@ -157,7 +158,7 @@ namespace FlyingEggs {
          if(t<.4){
            Point p=Inward(item,t,0,0);
            g.PushTransform(new RotateTransform(220*t,p.X,p.Y));
-           Bird(g,t<.18?A.Whole:A.Cracks[id%12],p.X,p.Y,scale*(1-.51*t),dir,Beat(Now,id,family),0,0,family);
+           Bird(g,Shell(0,t>=.18,id%12,ShellKind(id,pass)),p.X,p.Y,scale*(1-.51*t),dir,Beat(Now,id,family),0,0,family,look<=3?look:0,Now);
            g.Pop();
          }else{
            for(int i=0;i<18;i++){
@@ -167,7 +168,7 @@ namespace FlyingEggs {
              Point p=Inward(item,q,side*(i<4?.38:.12),side*scale*(i<4?22:8));
              double k=scale*(1-q)*1.13;
              if(i<4){
-               var part=i<2?(i==0?A.LeftShell:A.RightShell):A.Wing[family*32+8];
+               var part=i<2?(i==0?A.Left[ShellKind(id,pass)]:A.Right[ShellKind(id,pass)]):A.Wing[family*32+8];
                DrawPiece(g,part,p.X,p.Y,k*(i<2?1:side),k,side*365*q,1);
              }else{
                double s=k*(i==4?.73:.13+.25*Rand(i,pass,812));

@@ -204,6 +204,7 @@ namespace FlyingEggs {
      }
      if(!fun||Level<height*.003)return;
      int turn=(int)(s/155);
+     if(!Flight.BackgroundAllowed(backgroundChance,turn,906))return;
      double t=s-Emerge(turn);
      if(t<0||t>3.5)return;
      int dir=Pick(turn,7)<.5?1:-1;

@@ -5,6 +5,60 @@ using M=System.Windows.Media;
 
 namespace FlyingEggs {
  internal sealed partial class Art {
+   // Three loose wraps. Each pair of points describes a socket on the front
+   // or the side of the case, with a small sag in the flex between bulbs.
+   static readonly int[][] Cords={
+     new[]{-65,-20,-50,-12,-31,-7,-10,-3,10,-8,30,-10,50,-20,66,-30},
+     new[]{-65,24,-49,29,-30,35,-10,29,10,34,28,26,46,12,66,4},
+     new[]{-65,-14,-48,-8,-30,-9,-10,4,10,18,29,20,47,10,66,-6},
+     new[]{-65,26,-48,31,-30,30,-10,21,8,1,28,-9,49,-11,66,-25},
+     new[]{-65,-22,-50,-17,-31,-13,-11,-6,10,7,29,6,48,-9,66,-23},
+     new[]{-65,22,-48,27,-29,22,-10,30,10,35,28,32,47,18,66,14}
+   };
+   static readonly int[] Gems=Colors("ff2734 00e2fa ffb20b bd52ff 4cec46 ff4f96 397aff ff6417");
+   static readonly BitmapSource[,,] Lights=new BitmapSource[2,3,8];
+   internal static BitmapSource LightString(bool wide,int wrap,double time){
+     int frame=(int)(time/155)%8;
+     int size=wide?1:0;
+     var cached=Lights[size,wrap-1,frame];
+     if(cached!=null)return cached;
+     return Lights[size,wrap-1,frame]=Pixels(252,186,null,delegate(Graphics g){
+       g.TranslateTransform(126,93);
+       for(int row=0;row<2;row++){
+         int[] path=Cords[(wrap-1)*2+row];
+         var knots=new Point[8];
+         for(int i=0;i<8;i++){
+           int x=path[2*i],y=path[2*i+1];
+           knots[i]=wide?new Point((int)(x*1.43),y+(int)(x*.09)-3+row*6):new Point(x,y);
+         }
+         using(var wire=new System.Drawing.Drawing2D.GraphicsPath()){
+           for(int i=1;i<knots.Length;i++){
+             var a=knots[i-1];var b=knots[i];
+             wire.AddBezier(a.X,a.Y,a.X+5,a.Y+4,b.X-6,b.Y+2,b.X,b.Y);
+           }
+           using(var outline=new Pen(C(0x121525),4))g.DrawPath(outline,wire);
+           using(var sheen=new Pen(C(0x34725c),1.5f))g.DrawPath(sheen,wire);
+         }
+         for(int i=0;i<knots.Length;i++){
+           var state=g.Save();
+           g.TranslateTransform(knots[i].X,knots[i].Y);
+           g.RotateTransform((float)(Math.Sin(i*3.7+wrap+row)*33));
+           int jewel=Gems[(i*3+wrap+row*5)%8];
+           double strength=.5+.5*Math.Cos((frame+i*3+row)*Math.PI/4);
+           using(var aura=new SolidBrush(Color.FromArgb(28+(int)(32*strength),C(jewel)))){
+             g.FillEllipse(aura,-10,-3,20,20);g.FillEllipse(aura,-7,0,14,14);
+           }
+           Stroke(g,0x112421,6,0,0,0,5);Stroke(g,0x94b691,1,-2,2,2,2);
+           Orb(g,0x281931,-5,3,10,12);
+           Orb(g,jewel,-4,4,8,10);
+           using(var shine=new SolidBrush(Color.FromArgb(60+(int)(175*strength),Color.White)))
+             g.FillEllipse(shine,-2,5,4,6);
+           Orb(g,0xffffff,-3,5,2,3);
+           g.Restore(state);
+         }
+       }
+     },true);
+   }
    internal BitmapSource[] Caps=new BitmapSource[3],Monster=new BitmapSource[2],
      SlimeDrip=new BitmapSource[12],SlimeShell=new BitmapSource[12],SlimeSpread=new BitmapSource[30];
    internal BitmapSource Slime,Pom,Rotten;
@@ -227,19 +281,40 @@ namespace FlyingEggs {
    }
  }
  internal sealed partial class Flight {
+   // Stagger the toasters so the lights never depend on which case is flying.
+   internal static int Garland(int month,long pass){
+     if(month!=12||pass%3!=(int)(Rand(17,pass/3,757)*3))return 0;
+     return 1+(int)(Rand(17,pass,758)*3);
+   }
    internal static int Costume(int month,int i,long pass,bool cracked){
      double p=Rand(i,pass,213);
-     if(month==12&&p<.105)return 1+(int)(30*p)%3;
+     if(month==12){
+       // One of every four foreground passes per lane. The two approaching
+       // eggs share a draw so they never both arrive wearing hats.
+       bool hat;
+       if(i==10||i==11){
+         double pair=Rand(10,pass,216);
+         hat=i==10?pair<.25:pair>=.25&&pair<.5;
+       }else if(i<20){
+         int lane=i==0?0:i==3?1:i==4?2:3;
+         hat=(pass+(int)(Rand(0,pass/4,215)*4))%4==lane;
+       }else hat=p<.14;
+       return hat?1+(int)(Rand(i,pass,214)*3):0;
+     }
      if(month==10){
        if(cracked)return p<.18?7:p<.44?6:0;
        if(p<.22)return p<.11?4:5;
      }
      return 0;
    }
-   static BitmapSource Shell(int look,bool cracked,int pattern){
+   internal static int ShellKind(int i,long pass){
+     return (int)(Rand(i,pass,712)*3)+(Rand(i,pass,713)<.3?3:0);
+   }
+   internal static BitmapSource Shell(int look,bool cracked,int pattern,int kind){
+
      if(look==7)return A.Rotten;
      if(look==4||look==5)return A.Monster[look-4];
-     return look==6?A.SlimeShell[pattern]:cracked?A.Cracks[pattern]:A.Whole;
+     return look==6?A.SlimeShell[pattern]:cracked?A.Split[kind,pattern]:A.Plain[kind];
    }
    internal static void Hat(M.DrawingContext g,int look,double ms){
      double t=ms*.006+look,tip=Math.Sin(t-.64);

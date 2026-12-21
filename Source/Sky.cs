@@ -5,12 +5,34 @@ using System.Windows.Media.Imaging;
 
 namespace FlyingEggs {
  internal sealed partial class Flight {
-   internal static int WingStyle(int i,long pass){return (int)(((uint)Seed+i*3L+pass*7)%10);}
+   internal static int WingStyle(int i,long pass){return (int)(((uint)Seed+i*5L+pass*7)%Art.Families);}
    static void FeatherLayer(DrawingContext g,int index,bool far,double x,double y,double alpha){
      var bmp=far?A.Far[index]:A.Wing[index];
      Sprite(g,bmp,x-20+A.OriginX[index]+bmp.PixelWidth*.5,y-150+A.OriginY[index]+bmp.PixelHeight*.5,1,alpha);
    }
-   internal static void Bird(DrawingContext g,BitmapSource body,double x,double y,double scale,double course,int beat,double pop=0,int shade=0,int family=0,int look=0,double time=0,double alpha=1){
+   static RadialGradientBrush LensGradient(params uint[] colors){
+     var brush=new RadialGradientBrush();
+     for(int i=0;i<colors.Length;i++){
+       uint c=colors[i];
+       brush.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(c>>24),(byte)(c>>16),(byte)(c>>8),(byte)c),i/(colors.Length-1.0)));
+     }
+     brush.Freeze();return brush;
+   }
+   static readonly Brush Emerald=LensGradient(0xff56c442,0xff156433,0xff12391e,0xff061b0a);
+   static readonly Brush Lime=LensGradient(0xffffffcf,0xffc6ff3b,0xff62ee02,0xff3fba08,0xff8eff22,0xff296406);
+   static readonly Brush Spill=LensGradient(0xb0acff2c,0x736dff00,0x324dff00,0x1053ff08,0x0042ff00);
+   static void Optic(DrawingContext g,double time){
+     var center=new Point(-43,-8);
+     double light=.5+.5*Math.Cos(time*Math.PI/1200);
+     g.DrawEllipse(Emerald,null,center,9,12);
+     g.PushOpacity(light);
+     g.DrawEllipse(Spill,null,center,27,32);
+     g.DrawEllipse(Lime,null,center,9,12);
+     g.DrawEllipse(Brushes.LightYellow,null,center,2.7,3.5);
+     g.Pop();
+     g.DrawEllipse(Brushes.Honeydew,null,new Point(-46,-14),1.25,1.8);
+   }
+   internal static void Bird(DrawingContext g,BitmapSource body,double x,double y,double scale,double course,int beat,double pop=0,int shade=0,int family=0,int look=0,double time=0,double alpha=1,int garland=0){
      beat+=family*32;
      bool machine=body==A.Machine||body==A.Modern||body==A.Four||body==A.Rusty||body==A.RustyModern;
      g.PushTransform(new TranslateTransform(x,y));
@@ -20,6 +42,11 @@ namespace FlyingEggs {
      FeatherLayer(g,beat,true,body==A.Four?49:machine?35:19,-25,alpha);
      g.Pop();
      Sprite(g,body,0,0,1,alpha);
+     if(family==Art.Mechanical){
+       Sprite(g,A.Implant,0,0,.5);
+       Optic(g,time);
+     }
+     if(machine&&garland!=0)Sprite(g,Art.LightString(body==A.Four,garland,time),0,0,1,alpha);
      if(machine && pop>0){
        if(body==A.Four)g.PushTransform(new TranslateTransform(5,-2));
        g.PushTransform(new RotateTransform(-17,-6,-34));
@@ -33,10 +60,18 @@ namespace FlyingEggs {
      FeatherLayer(g,beat,false,body==A.Four?43:machine?26:look==4||look==5?25:12,machine?7:look==4||look==5?12:2,alpha);
      g.Pop();g.Pop();
    }
-   internal static readonly int[] Cycle={775,230,730,1180,265,615,212,1120,925,530};
+   internal static readonly int[] Cycle={775,230,730,1180,265,615,212,1120,925,530,1080,475,1390,158,358,920,284,425,735};
    internal static int Beat(double time,int i,int family){
      double turns=time/(Cycle[family]*(.95+.1*Rand(i,0,84)))+i*.403;
      if(family==3||family==7||family==8)turns-=.087*Math.Sin(turns*2*Math.PI);
+     // Glide with the wing extended after a burst. Compress the pause
+     // out of the motion clock so neither end of the glide jumps a frame.
+     if(family==10||family==11||family==12||family==17){
+       int beats=family==10?3:family==11?5:family==12?2:7;
+       double glide=family==12?2.5:family==10?1.24:family==11?1.6:.46;
+       double t=turns%(beats+glide);
+       turns=.25+Math.Min(t,beats);
+     }
      return (int)(turns*32)%32;
    }
    internal static double StarTime(long pass){return pass*5300+740+Rand(1,pass,98)*2800;}
@@ -101,10 +136,10 @@ namespace FlyingEggs {
        if(o.Angles)y+=h*(u-.5)*(Rand(i,pass,23)-.5)*.24;
        double scale=unit*(deep?.042+.020*Rand(i,pass,39):.086+.075*Rand(i,pass,39));
        if(deep||j%2==0){
-         bool cracked=o.Cracked&&(j+pass)%3==0;
+         bool cracked=o.Cracked&&Rand(i,pass,711)<.33;
          int look=Costume(season,i,pass,cracked),family=WingStyle(i,pass);
-         if(field!=null&&field.Swallow(g,i,pass,x,y,scale,family,dir))continue;
-         Bird(g,Shell(look,cracked,(int)((i+pass*5)%12)),x,y,scale,dir,Beat(time,i,family),0,0,family,look,time,deep?.68:1);
+         if(field!=null&&field.Swallow(g,i,pass,x,y,scale,family,dir,look))continue;
+         Bird(g,Shell(look,cracked,(int)((i+pass*5)%12),ShellKind(i,pass)),x,y,scale,dir,Beat(time,i,family),0,0,family,look,time,deep?.68:1);
        }
        else{
          bool bent=false;
@@ -125,7 +160,7 @@ namespace FlyingEggs {
      if(Rand(13,pass,641)<.30)return double.PositiveInfinity;
      return 4640+Rand(13,pass,642)*3230;
    }
-   internal static void Visitor(DrawingContext g,double w,double h,double time,double unit,Options o,Gravity field=null,Reservoir lake=null){
+   internal static void Visitor(DrawingContext g,double w,double h,double time,double unit,Options o,Gravity field=null,Reservoir lake=null,int season=0){
      if(!o.Toasters)return;
      long pass=(long)(time/43000);
      double t=time%43000;
@@ -141,7 +176,7 @@ namespace FlyingEggs {
      bool gone=field!=null&&field.Bend(g,302,pass,x,y,out bent);
      if(!gone){
        double recoil=age>=0&&age<.32?Math.Sin(age*Math.PI/.32)*unit*1.3:0;
-       Bird(g,model,x,y+recoil,unit*.245,dir,Beat(time,17,family),pop,shade,family);
+       Bird(g,model,x,y+recoil,unit*.245,dir,Beat(time,17,family),pop,shade,family,0,time,1,Garland(season,pass));
        if(bent)g.Pop();
      }
      if(age<0||age>4)return;

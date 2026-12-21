@@ -96,17 +96,17 @@
     <DockPanel Margin="0,4,0,0" Height="25">
       <TextBlock Text="Speed" Width="125" VerticalAlignment="Center"/>
       <TextBlock DockPanel.Dock="Right" Name="SpeedValue" Foreground="#FFCB62" Width="58" TextAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center"/>
-      <Slider Name="Speed" Minimum="50" Maximum="200" TickFrequency="5" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ToolTip="100% is the default. 115% matches the original pace." AutomationProperties.Name="Speed in percent"/>
+      <Slider Name="Speed" Minimum="0" Maximum="200" TickFrequency="5" SmallChange="5" LargeChange="10" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ToolTip="100% is the default. 115% matches the original pace." AutomationProperties.Name="Speed in percent"/>
     </DockPanel>
     <DockPanel Margin="0,4,0,0" Height="25">
       <TextBlock Text="Egg size" Width="125" VerticalAlignment="Center"/>
       <TextBlock DockPanel.Dock="Right" Name="EggValue" Foreground="#FFCB62" Width="58" TextAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center"/>
-      <Slider Name="EggSize" Minimum="50" Maximum="160" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Egg size"/>
+      <Slider Name="EggSize" Minimum="0" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Egg size"/>
     </DockPanel>
     <DockPanel Name="MachineSize" Margin="0,4,0,0" Height="25">
       <TextBlock Text="Toaster size" Width="125" VerticalAlignment="Center"/>
       <TextBlock DockPanel.Dock="Right" Name="MachineValue" Foreground="#FFCB62" Width="58" TextAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center"/>
-      <Slider Name="ToasterSize" Minimum="50" Maximum="160" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Toaster size"/>
+      <Slider Name="ToasterSize" Minimum="0" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="Toaster size"/>
     </DockPanel>
     <DockPanel Name="Styles" Margin="0,10,0,0">
       <TextBlock Text="Toasters" Width="125" VerticalAlignment="Center"/>
@@ -139,17 +139,29 @@
        <CheckBox Name="Calm" Content="Slow flight" ToolTip="Play in slow motion at 35% of the selected speed."/>
        <CheckBox Name="Stars" Content="Shooting stars"/>
        <CheckBox Name="Fun" Content="Background fun" ToolTip="Occasional visitors, space flybys and black holes."/>
-       <CheckBox Name="Holidays" Content="Holidays" ToolTip="October brings monsters, green yolk and a witch. In December, watch for Christmas hats."/>
+       <CheckBox Name="Holidays" Content="Holidays" ToolTip="October brings monsters, green yolk and a witch. In December, watch for Christmas hats and toasters wrapped in lights."/>
        <Button Name="Pool" Content="Preview October slime" Height="27" FontSize="13" Padding="8,1" Margin="0,2,0,0"/>
      </StackPanel>
     </Grid>
     <Border Height="1" Background="#373946" Margin="0,10,0,13"/>
-    <Grid>
-     <TextBlock FontWeight="SemiBold" Text="Collision chance" VerticalAlignment="Center"/>
-     <TextBlock Name="Percent" FontWeight="Bold" Foreground="#FFCB62" Margin="142,0,0,0" VerticalAlignment="Center"/>
-    </Grid>
-    <Slider Name="Chance" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Margin="0,9,0,5" AutomationProperties.Name="Collision chance in percent" Foreground="#FFBF40"/>
-    <TextBlock Name="Hint" TextWrapping="Wrap" Foreground="#C0C2D1" FontSize="13"/>
+    <UniformGrid Rows="1">
+     <StackPanel Margin="0,0,12,0">
+      <StackPanel Orientation="Horizontal">
+       <TextBlock FontWeight="SemiBold" Text="Collision chance"/>
+       <TextBlock Name="Percent" FontWeight="Bold" Foreground="#FFCB62" Margin="14,0,0,0"/>
+      </StackPanel>
+      <Slider Name="Chance" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Margin="0,9,0,5" AutomationProperties.Name="Collision chance in percent"/>
+      <TextBlock Name="Hint" TextWrapping="Wrap" Foreground="#C0C2D1" FontSize="13"/>
+     </StackPanel>
+     <StackPanel Name="BackgroundPanel" Margin="12,0,0,0">
+      <StackPanel Orientation="Horizontal">
+       <TextBlock FontWeight="SemiBold" Text="Background chance"/>
+       <TextBlock Name="BackgroundPercent" FontWeight="Bold" Foreground="#FFCB62" Margin="14,0,0,0"/>
+      </StackPanel>
+      <Slider Name="BackgroundChance" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Margin="0,9,0,5" AutomationProperties.Name="Background chance in percent"/>
+      <TextBlock Text="Chance per visitor or black hole." TextWrapping="Wrap" Foreground="#C0C2D1" FontSize="13"/>
+     </StackPanel>
+    </UniformGrid>
    </StackPanel>
   </ScrollViewer>
  </DockPanel>

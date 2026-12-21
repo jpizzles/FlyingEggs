@@ -11,7 +11,7 @@ namespace FlyingEggs {
  // silhouettes. Only the feathers change shape through a wing beat.
  internal sealed partial class Art {
    internal BitmapSource Whole, Broken, Drop, Icon,LeftShell,RightShell;
-   internal BitmapSource[] Toast=new BitmapSource[3],Wing=new BitmapSource[320],Far=new BitmapSource[320];
+   internal BitmapSource[] Toast=new BitmapSource[3],Wing=new BitmapSource[AllWings*32],Far=new BitmapSource[AllWings*32];
    static int[] Colors(string row) { return Array.ConvertAll(row.Split(' '),s=>unchecked((int)0xff000000)|Convert.ToInt32(s,16)); }
    static int Pick(int[] p,double f){return p[Math.Max(0,Math.Min(p.Length-1,(int)(f*p.Length)))];}
    static double Sq(double x){return x*x;}
@@ -41,8 +41,16 @@ namespace FlyingEggs {
      for(int j=0;j<points.Length;j++)points[j]=new Point(xy[j*2],xy[j*2+1]);
      using(var p=new Pen(C(c),width)){p.LineJoin=LineJoin.Bevel;g.DrawLines(p,points);}
    }
-   static BitmapSource Egg(bool broken,int side=0,int pattern=0){
-     var shell=Colors("533545 825059 a96552 c5825b d89763 e6ad73 f1bf87 f9d19a ffdfac ffeaba fff0c9 fff6d9 fffbe8 fffff9");
+   static readonly int[][] Porcelain={
+     Colors("533545 825059 a96552 c5825b d89763 e6ad73 f1bf87 f9d19a ffdfac ffeaba fff0c9 fff6d9 fffbe8 fffff9"),
+     Colors("504054 75616b 9c8781 b8a498 cdbdac ded1be eadfce f4eddd f9f4e7 fff9f1 fffdf8 fffffa ffffff ffffff"),
+     Colors("452135 693830 8a452e a75734 bd6b40 cb7e50 d89160 e6a571 edb97e f4ca99 fad8af ffe5c3 fff0d6 fffbed")
+   };
+   internal const int Varieties=6;
+   internal readonly BitmapSource[] Plain=new BitmapSource[Varieties],Left=new BitmapSource[Varieties],Right=new BitmapSource[Varieties];
+   internal readonly BitmapSource[,] Split=new BitmapSource[Varieties,12];
+   static BitmapSource Egg(bool broken,int side=0,int pattern=0,int kind=0){
+     var shell=Porcelain[kind%3];
      return Pixels(112,144,delegate(int x,int y){
        double v=(y-71.0)/62, u=(x-55.5)/(47+v*7.4), r=Sq(u)+Sq(v);
        if(r>1)return 0;
@@ -63,31 +71,21 @@ namespace FlyingEggs {
        if(Sq((u+.42)/.195)+Sq((v+.53)/.23)<1)val+=.11;
        if(r<.83 && Noise(x/2+552,y/2)<.018 && n>.14)val-=.126;
        if(r<.71 && n<.009)val-=.12;
+       if(kind>=3){
+         // Tiny freckles on the crown, larger irregular flecks at the broad end.
+         int a=x/7+kind*23,b=y/7;
+         double dx=x%7-1-4*Noise(a,b+13),dy=y%7-1-4*Noise(a+17,b);
+         double radius=.72+1.7*Noise(a-43,b);
+         if(Noise(a,b)<.21+.13*v && dx*dx+dy*dy*1.3<radius*radius*(.5+n))
+           val-=.23+.28*Noise(a,b+6);
+         if(n<.008)val-=.24;
+       }
        return Pick(shell,val);
      },delegate(Graphics g){
        if(side<=0){Orb(g,0xffffff,33,29,8,10); Orb(g,0xfffffe,30,41,4,4);}
-       if(side>=0){Orb(g,0xe6ae77,75,89,3,2);Orb(g,0xf9cf91,78,86,2,2);}
+       if(side>=0){Orb(g,shell[5],75,89,3,2);Orb(g,shell[7],78,86,2,2);}
        if(!broken)return;
-       if(pattern>0){Fracture(g,pattern);return;}
-       // Warm rim light above the near lip, deep plum shadow inside the fracture.
-       int[] chasm={72,18,64,35,69,34,53,55,64,60,60,62,76,76,55,81,58,85,43,89,51,102,34,114,37,122,31,124};
-       int[] lip=(int[])chasm.Clone();for(int i=1;i<lip.Length;i+=2)lip[i]+=3;
-       Stroke(g,0xffedb4,5,lip);Stroke(g,0xbc6c44,5,chasm);
-       Stroke(g,0x542538,3,chasm);
-       Stroke(g,0x2d1b32,2,66,37,53,55,63,60,60,62,76,76,56,81,58,85,43,89,51,102,34,114);
-       Stroke(g,0x793637,2,54,54,42,52,38,45,32,47);
-       Stroke(g,0x8b493c,1,42,52,36,58,26,57,20,64);
-       Stroke(g,0x68343b,2,72,73,81,67,86,70,93,63);
-       Stroke(g,0x82393b,1,80,68,79,60,84,55);
-       Stroke(g,0x63313b,2,46,95,33,93,27,99,24,96,17,99);
-       Stroke(g,0x733b3e,1,51,103,63,110,61,114,67,119);
-       Stroke(g,0x803538,1,62,39,58,34,59,26,56,22);
-       Stroke(g,0x622235,6,46,106,34,114,36,121,32,125);
-       Stroke(g,0xe8780b,5,46,106,34,114,36,121,32,125);
-       Stroke(g,0xffc219,3,43,108,33,114,35,121,32,125);
-       Stroke(g,0xffed75,1,42,108,33,114,34,119);
-       Orb(g,0xffa600,41,108,4,7);Orb(g,0xffe945,41,109,2,4);
-       Orb(g,0xe77209,28,121,11,6);Orb(g,0xffc722,28,121,9,5);
+       Fracture(g,pattern,kind%3);
      });
    }
    internal readonly BitmapSource[] Cracks=new BitmapSource[12],Drips=new BitmapSource[12];
@@ -96,39 +94,59 @@ namespace FlyingEggs {
    // Each path follows a different shell fault. Branches and liquid join
    // the path at its actual corners, including on rightward flights.
    static readonly int[][] Faults={
-     new int[0],
-     new[]{47,14,55,35,39,42,53,60,34,68,54,79,41,94,53,105,45,116},
-     new[]{21,39,34,56,27,64,49,80,35,82,39,89,21,95,27,104},
-     new[]{76,21,74,43,61,39,55,53,36,65,58,67,49,84,62,92,51,102,72,114},
-     new[]{26,28,44,53,28,55,37,67,19,74,46,84,31,91,45,98,32,113},
-     new[]{14,60,28,69,40,57,52,73,60,71,55,88,73,98,62,108,78,114},
-     new[]{52,12,42,38,30,42,44,45,26,63,38,74,23,80,32,92,22,108},
-     new[]{16,96,29,88,39,99,44,88,64,101,51,105,65,114,50,119},
-     new[]{66,18,57,24,57,37,35,49,51,62,29,73,43,73,35,87,54,97,40,106},
-     new[]{40,18,32,40,52,42,44,58,52,72,35,86,58,94,50,99,67,110},
-     new[]{12,77,22,78,42,62,36,80,52,92,35,96,40,106,26,114},
-     new[]{62,14,46,46,54,44,30,72,54,75,36,96,62,88,44,109,55,118}
+     new[]{65,34,57,42,58,48,51,57,51,64,42,73,43,79,38,86,39,92,36,97},
+     new[]{38,68,43,75,42,81,48,86,51,94,49,99,50,104},
+     new[]{26,46,24,53,27,60,24,68,24,79,20,87,24,95,23,101},
+     new[]{83,60,72,69,75,73,67,81,70,87,64,94,65,98},
+     new[]{48,57,43,69,38,72,38,79,28,85,31,89,29,94},
+     new[]{37,64,49,69,53,77,65,80,69,89,74,92,73,101},
+     new[]{28,34,32,49,28,58,31,69,27,78,30,81,28,90},
+     new[]{18,89,30,87,34,93,45,92,52,99,57,98,59,105},
+     new[]{54,26,50,41,53,48,49,64,41,71,44,79,40,86},
+     new[]{77,51,66,67,66,72,61,79,65,84,65,94,69,99},
+     new[]{12,70,23,75,24,85,31,90,29,95,32,100},
+     new[]{46,78,51,84,50,89,58,94,55,100,59,109}
    };
-   static void Fracture(Graphics g,int n){
-     int[] path=Faults[n],rim=(int[])path.Clone();
-     for(int i=1;i<rim.Length;i+=2)rim[i]+=2;
-     Stroke(g,0xffedb4,5,rim);Stroke(g,0xa85837,5,path);Stroke(g,0x472134,3,path);
-     for(int i=4;i<path.Length-2;i+=4){
-       int x=path[i],y=path[i+1],s=x>41?-1:1;
-       Stroke(g,0x743538,2,x,y,x+9*s,y-10,x+15*s,y-6,x+21*s,y-13);
-       Stroke(g,0x8c4534,1,x+9*s,y-10,x+8*s,y-18,x+12*s,y-21);
+   static void Fracture(Graphics g,int n,int tone){
+     // Thin, local shell relief. Render the cut and the sunlit lip against
+     // the underlying shell instead of outlining the whole path in ink.
+     var path=(int[])Faults[n].Clone();
+     int endX=path[path.Length-2],endY=path[path.Length-1];
+     for(int i=0;i<path.Length-2;i+=2){
+       path[i]=endX+(path[i]-endX)*2/3;
+       path[i+1]=endY+(path[i+1]-endY)*3/5;
      }
-     int start=path.Length-2*(2+n%3),end=Lip[n],bottom=LipY(n);
-     int[] stream=new int[path.Length-start+4];Array.Copy(path,start,stream,0,path.Length-start);
-     stream[stream.Length-4]=end;stream[stream.Length-3]=bottom-6;
-     stream[stream.Length-2]=end;stream[stream.Length-1]=bottom;
-     Stroke(g,0x822d11,6,stream);Stroke(g,0xf27808,5,stream);Stroke(g,0xffc10b,3,stream);
-     Stroke(g,0xffef8b,1,stream);Orb(g,0xd15c0a,end-5,bottom-4,10,7);
+     var state=g.Save();
+     g.SmoothingMode=SmoothingMode.AntiAlias;
+     using(var glint=new Pen(Color.FromArgb(174,255,249,225),1.2f))
+     using(var shadow=new Pen(Color.FromArgb(126,C(Porcelain[tone][2])),1.1f)){
+       for(int i=2;i<path.Length;i+=2){
+         int x=path[i-2],y=path[i-1],u=path[i],v=path[i+1];
+         g.DrawLine(glint,x+1,y+1,u+1,v+1);
+         shadow.Width=.48f+.91f*i/path.Length;
+         g.DrawLine(shadow,x,y,u,v);
+         if(i==4||i==path.Length-4&&i>8){
+           int sign=(n+i/2)%2==0?1:-1;
+           if(x<30)sign=1;
+           shadow.Width=.72f;
+           g.DrawLines(shadow,new[]{new Point(x,y),new Point(x+sign*6,y-3),new Point(x+sign*9,y-2),new Point(x+sign*(10+n%4),y-7)});
+         }
+       }
+     }
+     int sx=path[path.Length-2],sy=path[path.Length-1],end=Lip[n],bottom=LipY(n);
+     int bend=n%2==0?-2:2;
+     using(var liquid=new System.Drawing.Drawing2D.GraphicsPath()){
+       liquid.AddBezier(sx,sy,sx+bend,sy+6,end-bend,bottom-8,end,bottom);
+       using(var edge=new Pen(C(0xe99831),5))g.DrawPath(edge,liquid);
+       using(var honey=new Pen(C(0xffc11b),3.5f))g.DrawPath(honey,liquid);
+       g.TranslateTransform(-1,0);
+       using(var gloss=new Pen(C(0xffee90),1))g.DrawPath(gloss,liquid);
+     }
+     g.Restore(state);
+     Orb(g,0xee931a,sx-3,sy-2,6,7);Orb(g,0xffc618,sx-2,sy-1,4,5);
+     Orb(g,0xfff0aa,sx-2,sy,2,2);
+     Orb(g,0xee9414,end-5,bottom-4,10,7);
      Orb(g,0xffc019,end-4,bottom-4,8,6);Orb(g,0xffffbb,end-3,bottom-3,3,2);
-     if(n%2==1){
-       int x=stream[0],y=stream[1];Orb(g,0xea7607,x-3,y-2,6,13);Orb(g,0xffd021,x-2,y,4,9);
-       Orb(g,0xfffee1,x-2,y,2,4);
-     }
    }
    static double BreadEdge(double u,double v){
        double dx=Math.Abs(u)-36,dy=Math.Abs(v-9)-39;
@@ -194,13 +212,19 @@ namespace FlyingEggs {
    }
    internal Art(){
      SpaceArt();Puppy();Bead=Pearl(false);Core=Pearl(true);for(int i=0;i<Chips.Length;i++)Chips[i]=Chip(i);
-     for(int n=0;n<12;n++){Cracks[n]=Egg(true,0,n);Drips[n]=Honey(n);}
-     Whole=Egg(false);Broken=Cracks[0];Drop=Drips[0];Icon=Broken;Machine=Toaster();Modern=Toaster(true);Rusty=Toaster(false,true);RustyModern=Toaster(true,true);Four=FourSlot();Slice=FlatToast();Charred=FlatToast(true);
-     LeftShell=Egg(false,-1);RightShell=Egg(false,1);
+     for(int j=0;j<Varieties;j++){
+       Plain[j]=Egg(false,0,0,j);Left[j]=Egg(false,-1,0,j);Right[j]=Egg(false,1,0,j);
+       for(int n=0;n<12;n++)Split[j,n]=Egg(true,0,n,j);
+     }
+     for(int n=0;n<12;n++){Cracks[n]=Split[0,n];Drips[n]=Honey(n);}
+     Whole=Plain[0];Broken=Cracks[0];Drop=Drips[0];Icon=Broken;Machine=Toaster();Modern=Toaster(true);Rusty=Toaster(false,true);RustyModern=Toaster(true,true);Four=FourSlot();Slice=FlatToast();Charred=FlatToast(true);
+     LeftShell=Left[0];RightShell=Right[0];
      for(int i=0;i<3;i++){
        Toast[i]=Bread(i);Soaked[0,i]=Soak(Toast[i],false);Soaked[1,i]=Soak(Toast[i],true);
      }
-     for(int i=0;i<Wing.Length;i++)Bake(i);
+     var atlas=typeof(Art).Assembly.GetManifestResourceStream("Wings.bin");
+     if(atlas!=null)ReadWings(atlas);
+     else for(int i=0;i<Wing.Length;i++)Bake(i);
      for(int i=0;i<Spread.Length;i++)Spread[i]=Puddle(i);
      Seasons();
    }
